@@ -44,6 +44,37 @@
   .sroute button{background:#232b35;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:900;flex:0 0 auto}
   .sroute button.del{color:#fca5a5}
 
+  /* ---------- driving mode: full-screen map + one compact bar ---------- */
+  #hud{display:none;position:fixed;left:0;right:0;bottom:0;z-index:1200;background:rgba(11,13,16,.93);
+    border-top:3px solid var(--amber);padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+  .hudtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  #hudKick{font-size:14px;font-weight:800;letter-spacing:.08em;color:var(--amber);text-transform:uppercase}
+  #hudStat{font-size:15px;font-weight:900;color:var(--green)}
+  #hudTitle{font-size:clamp(22px,6.2vw,32px);font-weight:900;line-height:1.1;margin:2px 0 6px;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #hudPills{display:flex;flex-wrap:wrap;gap:6px}
+  .pill{background:#232b35;border-radius:999px;padding:4px 12px;font-size:16px;font-weight:900;white-space:nowrap}
+  .pill.pk{color:var(--amber)} .pill.dr{color:var(--blue)} .pill.ds{color:#fff}
+  #hudNote{margin-top:6px;font-size:15px;font-weight:700;line-height:1.25;display:none}
+  #hudNote b{font-size:11px;letter-spacing:.1em;padding:2px 6px;border-radius:5px;color:#000;margin-right:6px}
+  #hudNote.driveway b{background:var(--amber)} #hudNote.medical b{background:var(--red);color:#fff}
+  #hudNote.student b{background:var(--purple)} #hudNote.info b{background:var(--blue)}
+  .hudbtns{display:flex;gap:8px;margin-top:8px}
+  .hudbtns button{flex:1;min-height:40px;border-radius:10px;background:#1a2028;color:var(--mut);font-size:13px;font-weight:900;letter-spacing:.05em}
+  .hudbtns button:active{filter:brightness(1.4)}
+  body.drive header{position:fixed;top:0;left:0;right:0;z-index:1200;padding:6px 12px 0;background:rgba(11,13,16,.88);border-bottom:0}
+  body.drive .rname{font-size:12px}
+  body.drive .progress-txt{font-size:16px}
+  body.drive .gear, body.drive #routeBar{display:none !important}
+  body.drive .bar{margin-top:5px}
+  body.drive #main{position:fixed;inset:0;display:block}
+  body.drive #map{position:absolute;inset:0;width:100%;height:100%;flex:none}
+  body.drive #panel{display:none}
+  body.drive #hud{display:block}
+  body.drive .maptools{top:50px}
+  body.drive .leaflet-top{top:44px}
+  body.drive .leaflet-bottom{bottom:150px}
+
   /* ---------- layout ---------- */
   #main{flex:1;min-height:0;display:flex;flex-direction:column}
   #map{flex:0 0 34%;background:#0f1216;position:relative}
@@ -227,12 +258,16 @@
     <div id="map">
       <div class="maptools">
         <div class="mt" id="gpsPill">GPS OFF</div>
+        <button class="mt" id="lineBtn" title="Show or hide the route line">LINE ON</button>
         <button class="mt" id="recenter" title="Re-center">&#9678;</button>
       </div>
     </div>
     <div id="panel">
       <div id="card"></div>
       <div id="dock">
+        <div class="row">
+          <button class="btn big" id="driveBtn" style="background:var(--green);color:#000">&#128652; START DRIVING &middot; FULL-SCREEN MAP</button>
+        </div>
         <div class="row">
           <button class="btn big" id="backBtn">&#9664; BACK</button>
           <button class="btn big next" id="nextBtn">NEXT STOP &#9654;</button>
@@ -247,8 +282,20 @@
           <button class="btn" id="sheetBtn">SHEET</button>
         </div>
       </div>
-      <div id="flash"><b>ARRIVED</b><span id="flashSub"></span></div>
     </div>
+  </div>
+</div>
+
+<!-- Driving mode: full-screen map with one compact bar. Rider names are never shown here. -->
+<div id="hud">
+  <div class="hudtop"><span id="hudKick"></span><span id="hudStat"></span></div>
+  <div id="hudTitle"></div>
+  <div id="hudPills"></div>
+  <div id="hudNote"></div>
+  <div class="hudbtns">
+    <button id="hudUndo" title="Go back one stop">&#9664; UNDO</button>
+    <button id="hudNext" title="Skip to the next stop">NEXT &#9654;</button>
+    <button id="hudExit" title="Show the normal screen">&#10005; MENU</button>
   </div>
 </div>
 
@@ -314,6 +361,11 @@
         <select id="geoScope" style="flex:1 1 220px;min-width:0;background:#10151d;color:#e8edf5;border:1px solid #2c3645;border-radius:8px;padding:8px;font-size:13px"></select>
       </div>
       <div class="hint" id="geoInfo" style="margin:6px 0 0"></div>
+      <div class="arow" style="margin-top:8px">
+        <button class="btn next" style="flex:0 0 auto;padding:8px 18px" id="snapBtn" title="Move every pin onto the street and draw the blue line along the real road">&#128739; SNAP PINS TO ROAD + ROUTE LINE</button>
+        <button class="btn" style="flex:0 0 auto;padding:8px 18px" id="unsnapBtn" title="Put the pins back where the address points were and remove the road line">&#8630; UNDO SNAP</button>
+      </div>
+      <div class="hint" style="margin:0">Downloads the public street centerlines for the area your stops cover (a rectangle, not individual stops), then everything is worked out on this device. The snapped pins and road line are saved with the route, so the phone needs no internet for them. Run it after FIND COORDINATES.</div>
       <div class="status" id="vStatus"></div>
     </div>
   </div>
@@ -792,6 +844,165 @@ window.RNGeo = (function(){
 })();
 </script>
 
+<!-- =====================================================================
+     ROAD SNAPPER (RNRoad). Downloads the public MassGIS street centerlines for the route's bounding box
+     (a rectangle, never individual stops), then snaps stops to the road and finds the road path between
+     stops entirely on this device. Results are stored in the route, so the phone needs no network for it.
+     ===================================================================== -->
+<script id="road-slot">
+window.RNRoad = (function(){
+  'use strict';
+  const URL_ = 'https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/MassGIS_Base_Streets_with_Labels/FeatureServer/0/query';
+  const M = 111320, CELL = 0.002;
+
+  async function getJson(params){
+    const url = URL_ + '?' + new URLSearchParams(Object.assign({ f:'json' }, params)).toString();
+    let err;
+    for (let a = 0; a < 4; a++){
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (j.error) throw new Error(j.error.message || 'service error');
+        return j;
+      } catch(e){ err = e; await new Promise(r => setTimeout(r, 700 * (a + 1))); }
+    }
+    throw err;
+  }
+  async function fetchRoads(bbox, onProgress){
+    const base = { where:'1=1', geometry:[bbox.minLng, bbox.minLat, bbox.maxLng, bbox.maxLat].join(','),
+                   geometryType:'esriGeometryEnvelope', inSR:'4326', spatialRel:'esriSpatialRelIntersects' };
+    const total = (await getJson(Object.assign({ returnCountOnly:'true' }, base))).count || 0;
+    const PAGE = 2000, pages = Math.ceil(total / PAGE), out = new Array(pages);
+    let next = 0, done = 0;
+    async function worker(){
+      for (;;){
+        const p = next++; if (p >= pages) return;
+        const j = await getJson(Object.assign({ outFields:'STREET_NAME', outSR:'4326', returnGeometry:'true', maxAllowableOffset:'0.000004',
+                                                orderByFields:'OBJECTID', resultOffset:String(p * PAGE), resultRecordCount:String(PAGE) }, base));
+        out[p] = [];
+        (j.features || []).forEach(f => ((f.geometry && f.geometry.paths) || []).forEach(path => {
+          if (path.length > 1) out[p].push(path.map(c => [c[1], c[0]]));
+        }));
+        done += (j.features || []).length;
+        if (onProgress) onProgress(Math.min(done, total), total);
+      }
+    }
+    await Promise.all([worker(), worker(), worker()]);
+    return [].concat(...out);
+  }
+
+  class Heap {
+    constructor(){ this.k = []; this.v = []; }
+    get size(){ return this.k.length; }
+    push(key, val){
+      const k = this.k, v = this.v; let i = k.length; k.push(key); v.push(val);
+      while (i > 0){ const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; }
+      k[i] = key; v[i] = val;
+    }
+    pop(){
+      const k = this.k, v = this.v, top = [k[0], v[0]], lk = k.pop(), lv = v.pop(), n = k.length;
+      if (n){
+        let i = 0;
+        for (;;){
+          let c = 2 * i + 1; if (c >= n) break;
+          if (c + 1 < n && k[c + 1] < k[c]) c++;
+          if (k[c] >= lk) break;
+          k[i] = k[c]; v[i] = v[c]; i = c;
+        }
+        k[i] = lk; v[i] = lv;
+      }
+      return top;
+    }
+  }
+
+  function build(polylines){
+    const ids = new Map(), lat = [], lng = [], adj = [], edges = [], grid = new Map();
+    const node = (la, ln) => {
+      const k = Math.round(la * 1e6) + ',' + Math.round(ln * 1e6);
+      let i = ids.get(k);
+      if (i === undefined){ i = lat.length; ids.set(k, i); lat.push(la); lng.push(ln); adj.push([]); }
+      return i;
+    };
+    const dist = (a, b) => Math.hypot((lat[a] - lat[b]) * M, (lng[a] - lng[b]) * M * Math.cos(lat[a] * Math.PI / 180));
+    for (const pl of polylines){
+      for (let j = 1; j < pl.length; j++){
+        const a = node(pl[j - 1][0], pl[j - 1][1]), b = node(pl[j][0], pl[j][1]);
+        if (a === b) continue;
+        const len = dist(a, b), e = edges.length;
+        edges.push({ a, b, len });
+        adj[a].push({ to:b, w:len }); adj[b].push({ to:a, w:len });
+        const x0 = Math.floor(Math.min(lng[a], lng[b]) / CELL), x1 = Math.floor(Math.max(lng[a], lng[b]) / CELL);
+        const y0 = Math.floor(Math.min(lat[a], lat[b]) / CELL), y1 = Math.floor(Math.max(lat[a], lat[b]) / CELL);
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++){
+          const key = x + ',' + y; let c = grid.get(key); if (!c){ c = []; grid.set(key, c); } c.push(e);
+        }
+      }
+    }
+    function snap(la, ln, maxM){
+      const kx = Math.cos(la * Math.PI / 180) * M, ky = M;
+      const cx = Math.floor(ln / CELL), cy = Math.floor(la / CELL), rad = Math.max(1, Math.ceil(maxM / 150));
+      let best = null;
+      for (let x = cx - rad; x <= cx + rad; x++) for (let y = cy - rad; y <= cy + rad; y++){
+        const c = grid.get(x + ',' + y); if (!c) continue;
+        for (const e of c){
+          const ed = edges[e];
+          const ax = (lng[ed.a] - ln) * kx, ay = (lat[ed.a] - la) * ky, bx = (lng[ed.b] - ln) * kx, by = (lat[ed.b] - la) * ky;
+          const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+          const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+          const px = ax + t * dx, py = ay + t * dy, d = Math.hypot(px, py);
+          if (d <= maxM && (!best || d < best.d)) best = { e, t, d, lat: la + py / ky, lng: ln + px / kx };
+        }
+      }
+      return best;
+    }
+    function route(s1, s2){
+      const e1 = edges[s1.e], e2 = edges[s2.e];
+      if (s1.e === s2.e) return { pts:[[s1.lat, s1.lng], [s2.lat, s2.lng]], len: Math.abs(s1.t - s2.t) * e1.len };
+      const N = lat.length, d = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), h = new Heap();
+      const seed = (n, w) => { if (w < d[n]){ d[n] = w; prev[n] = -1; h.push(w, n); } };
+      seed(e1.a, s1.t * e1.len); seed(e1.b, (1 - s1.t) * e1.len);
+      const ends = [[e2.a, s2.t * e2.len], [e2.b, (1 - s2.t) * e2.len]];
+      let best = Infinity, bestEnd = -1;
+      while (h.size){
+        const [du, u] = h.pop();
+        if (du > d[u]) continue;
+        if (du >= best) break;
+        for (const en of ends) if (en[0] === u && du + en[1] < best){ best = du + en[1]; bestEnd = u; }
+        for (const { to, w } of adj[u]){ const nd = du + w; if (nd < d[to]){ d[to] = nd; prev[to] = u; h.push(nd, to); } }
+      }
+      if (bestEnd < 0) return null;
+      const path = []; for (let n = bestEnd; n !== -1; n = prev[n]) path.push([lat[n], lng[n]]);
+      path.reverse();
+      return { pts:[[s1.lat, s1.lng], ...path, [s2.lat, s2.lng]], len: best };
+    }
+    return { snap, route, nodes: lat.length, edges: edges.length };
+  }
+
+  // Douglas-Peucker in metres, then round to ~1 m so the saved route stays small
+  function simplify(pts, tolM){
+    if (pts.length < 3) return pts.map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
+    const kx = Math.cos(pts[0][0] * Math.PI / 180) * M, keep = new Uint8Array(pts.length);
+    keep[0] = keep[pts.length - 1] = 1;
+    const stack = [[0, pts.length - 1]];
+    while (stack.length){
+      const [s, e] = stack.pop();
+      const ax = pts[s][1] * kx, ay = pts[s][0] * M, bx = pts[e][1] * kx, by = pts[e][0] * M, dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      let md = 0, mi = -1;
+      for (let i = s + 1; i < e; i++){
+        const px = pts[i][1] * kx - ax, py = pts[i][0] * M - ay;
+        const t = l2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / l2)) : 0;
+        const d = Math.hypot(px - t * dx, py - t * dy);
+        if (d > md){ md = d; mi = i; }
+      }
+      if (md > tolM && mi > 0){ keep[mi] = 1; stack.push([s, mi], [mi, e]); }
+    }
+    return pts.filter((p, i) => keep[i]).map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
+  }
+  return { fetchRoads, build, simplify };
+})();
+</script>
+
 <script>
 (function(){
 'use strict';
@@ -828,9 +1039,14 @@ let gpsWatch = null, gpsState = 'off', gpsAcc = null;
 let simWait = 0;
 const SIM_NOGEO_MS = 1200;   // desk-test pause per stop when stops have no coordinates
 let sim = null, simTimer = null;
-let locked = false;          // true during the "arrived" dwell
 let inside = 0;              // consecutive fixes inside geofence
 let approachedIdx = -1;
+let arrivedIdx = -1, dwell = null;   // stop we are currently stopped at, and its departure tracking
+let rearmIdx = -1;           // after UNDO: ignore this stop until the bus has left its zone once
+let prevFix = null, simDwell = 0;
+let driveMode = false;
+const MOVE_MS = 2.2;         // m/s (about 5 mph): faster than this counts as "driving away"
+const DEPART_HOLD_MS = 2000; // ...for this long, while getting farther from the stop
 let revealUntil = 0, revealTimer = null;
 let lastDist = null, lastFit = 0, wakeLock = null;
 
@@ -897,19 +1113,46 @@ function pinIcon(i){
   const sz = i === idx ? 38 : 32;
   return L.divIcon({ className:'', html:`<div class="pin ${cls}">${i+1}</div>`, iconSize:[sz,sz], iconAnchor:[sz/2,sz/2] });
 }
+// Road path between two consecutive stops: the saved road leg when it still matches both stops, else a straight line.
+const nearPt = (p, s, m) => haversine({ lat:p[0], lng:p[1] }, s) <= m;
+function legPts(i){
+  const a = stops[i], b = stops[i + 1];
+  if (!hasPt(a) || !hasPt(b)) return null;
+  const g = a.leg;
+  if (g && g.length >= 2 && nearPt(g[0], a, 40) && nearPt(g[g.length - 1], b, 40)) return g;
+  return [[a.lat, a.lng], [b.lat, b.lng]];
+}
+function linePts(from){
+  const out = [];
+  for (let i = Math.max(0, from); i < stops.length - 1; i++){ const p = legPts(i); if (p) p.forEach(q => out.push(q)); }
+  return out;
+}
+// Stops snapped to the road can use the plain radius; address points set back from the street get 50% more.
+const fenceM = s => (s && s.snapped) ? GEOFENCE_M : Math.round(GEOFENCE_M * 1.5);
+
 function buildMapLayers(){
   markers.forEach(m => m && map.removeLayer(m));
   markers = stops.map((s, i) => hasPt(s)
     ? L.marker([s.lat, s.lng], { icon:pinIcon(i) }).addTo(map).on('click', () => map.setView([s.lat, s.lng], 17))
     : null);
-  lineAll.setLatLngs(ptsOf(stops));
+  lineAll.setLatLngs(linePts(0));
 }
 function refreshMap(){
   markers.forEach((m, i) => { if (m){ m.setIcon(pinIcon(i)); m.setZIndexOffset(i === idx ? 1000 : 0); } });
-  lineLeft.setLatLngs(ptsOf(stops.slice(Math.min(idx, stops.length-1))));
-  if (idx < stops.length && hasPt(stops[idx])){ fence.setLatLng([stops[idx].lat, stops[idx].lng]); fence.setStyle({ opacity:1, fillOpacity:.14 }); }
+  lineLeft.setLatLngs(linePts(Math.min(idx, stops.length - 1)));
+  if (idx < stops.length && hasPt(stops[idx])){ fence.setLatLng([stops[idx].lat, stops[idx].lng]); fence.setRadius(fenceM(stops[idx])); fence.setStyle({ opacity:1, fillOpacity:.14 }); }
   else fence.setStyle({ opacity:0, fillOpacity:0 });
 }
+// "Hide route line": drivers who only want clean numbered pins along the street can turn the blue/grey lines off.
+const LINE_KEY = 'rn_line_v1';
+let lineOn = localStorage.getItem(LINE_KEY) !== '0';
+function applyLine(){
+  [lineAll, lineLeft].forEach(l => { if (lineOn){ if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); });
+  $('lineBtn').textContent = lineOn ? 'LINE ON' : 'LINE OFF';
+  $('lineBtn').style.color = lineOn ? '' : 'var(--mut)';
+}
+$('lineBtn').onclick = () => { lineOn = !lineOn; try { localStorage.setItem(LINE_KEY, lineOn ? '1' : '0'); } catch(e){} applyLine(); };
+applyLine();
 function fit(force){
   if (!force && !follow) return;
   const now = Date.now();
@@ -922,7 +1165,10 @@ function fit(force){
   else if (idx === 0 || !hasPt(cur)) pts = ptsOf(stops);
   else pts = ptsOf([stops[idx-1], cur]);
   if (!pts.length) return;
-  map.fitBounds(L.latLngBounds(pts), { padding:[50,50], maxZoom:17, animate:!!force });
+  const hudH = driveMode ? $('hud').offsetHeight : 0;   // keep the action clear of the bottom bar
+  map.fitBounds(L.latLngBounds(pts), {
+    paddingTopLeft:[50, driveMode ? 80 : 50], paddingBottomRight:[50, driveMode ? hudH + 30 : 50],
+    maxZoom:17, animate:!!force });
 }
 map.on('dragstart', () => { follow = false; $('recenter').style.display = 'block'; });
 $('recenter').onclick = () => { follow = true; $('recenter').style.display = 'none'; fit(true); };
@@ -1000,6 +1246,7 @@ function renderCard(){
 
 function updateDist(d){
   lastDist = d;
+  if (driveMode) updateHud();
   const v = $('distV'); if (!v) return;
   const stat = $('distStat'), sub = $('distSub');
   if (d == null){
@@ -1009,15 +1256,95 @@ function updateDist(d){
   }
   const f = fmtDist(d);
   v.textContent = f.v; $('distU').textContent = f.u;
-  const inFence = d <= GEOFENCE_M;
+  const fm = fenceM(stops[idx]);
+  const inFence = d <= fm;
   stat.classList.toggle('near', d <= APPROACH_M);
-  sub.textContent = inFence ? 'AT STOP' : (d <= APPROACH_M ? 'Approaching' : 'Auto-advance at ' + Math.round(GEOFENCE_M*3.28) + ' ft');
+  sub.textContent = inFence ? 'AT STOP' : (d <= APPROACH_M ? 'Approaching' : 'Auto-advance at ' + Math.round(fm*3.28) + ' ft');
 }
 
 function renderAll(){
-  renderHeader(); renderCard(); refreshMap();
+  renderHeader(); renderCard(); refreshMap(); renderHud();
   if ($('sheet').classList.contains('show')) renderSheet();
 }
+
+/* =========================================================
+   DRIVING MODE  (full-screen map, hands-off)
+   ========================================================= */
+function updateHud(){
+  const st = $('hudStat'), dd = $('hudDist');
+  if (idx >= stops.length || !hasPt(stops[idx])){ st.textContent = ''; if (dd) dd.style.display = 'none'; return; }
+  if (arrivedIdx === idx) st.textContent = 'AT STOP \u00B7 drive on to continue';
+  else if (lastDist != null) st.textContent = lastDist <= APPROACH_M ? 'APPROACHING' : '';
+  else st.textContent = '';
+  if (dd){
+    if (lastDist == null) dd.style.display = 'none';
+    else { const f = fmtDist(lastDist); dd.textContent = f.v + ' ' + f.u; dd.style.display = ''; }
+  }
+}
+function renderHud(){
+  if (!driveMode) return;
+  const n = stops.length;
+  if (idx >= n){
+    $('hudKick').textContent = 'ROUTE COMPLETE'; $('hudStat').textContent = '';
+    $('hudTitle').textContent = n ? `${n} stops \u00B7 ${totalPickups()} pickups` : 'No route loaded';
+    $('hudPills').innerHTML = ''; $('hudNote').style.display = 'none';
+    $('hudNext').disabled = true; $('hudUndo').disabled = !n;
+    return;
+  }
+  const s = stops[idx];
+  $('hudKick').textContent = `Stop ${idx+1} / ${n}${s.time ? ' \u00B7 ' + s.time : ''}`;
+  $('hudTitle').textContent = s.title;
+  let p = '';
+  if (s.kind !== 'drop') p += `<span class="pill pk">PICKUP ${pickCount(s)}</span>`;
+  if (s.kind !== 'pickup') p += `<span class="pill dr">DROP ${dropCount(s)}</span>`;
+  p += '<span class="pill ds" id="hudDist" style="display:none"></span>';
+  $('hudPills').innerHTML = p;
+  const nt = s.notes.find(x => x.t === 'medical') || s.notes.find(x => x.t === 'driveway') || s.notes[0];
+  const hn = $('hudNote');
+  if (nt){ hn.className = nt.t; hn.innerHTML = `<b>${esc(LABELS[nt.t] || '')}</b>${esc(nt.text.length > 90 ? nt.text.slice(0, 88) + '\u2026' : nt.text)}`; hn.style.display = 'block'; }
+  else hn.style.display = 'none';
+  $('hudNext').disabled = false; $('hudUndo').disabled = idx === 0;
+  updateHud();
+}
+
+// While driving, nothing may leave the phone: fetch / XHR / beacons are switched off.
+// (Map tiles are plain <img> loads and still come from the tile server; they carry only the map area on screen.)
+const NET = { fetch:window.fetch, open:XMLHttpRequest.prototype.open, beacon:navigator.sendBeacon };
+function lockNet(on){
+  const stopMsg = 'Network is off while driving: route data stays on this device.';
+  try {
+    if (on){
+      window.fetch = () => Promise.reject(new Error(stopMsg));
+      XMLHttpRequest.prototype.open = function(){ throw new Error(stopMsg); };
+      if (NET.beacon) navigator.sendBeacon = () => false;
+    } else {
+      window.fetch = NET.fetch; XMLHttpRequest.prototype.open = NET.open;
+      if (NET.beacon) navigator.sendBeacon = NET.beacon;
+    }
+  } catch(e){}
+}
+function setDrive(on){
+  driveMode = on;
+  document.body.classList.toggle('drive', on);
+  lockNet(on);
+  if (on){
+    try { const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI:'hide' }).catch(() => {}); } catch(e){}
+    keepAwake();
+  } else {
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch(e){}
+  }
+  renderHud();
+  setTimeout(() => { map.invalidateSize(); follow = true; $('recenter').style.display = 'none'; fit(true); }, 150);
+}
+$('driveBtn').onclick = () => {
+  if (!stops.length){ toast('Load a route first (gear icon)'); return; }
+  if (gpsWatch == null && !sim) startGps();
+  setDrive(true);
+};
+$('hudExit').onclick = () => setDrive(false);
+$('hudNext').onclick = () => goNext();
+$('hudUndo').onclick = () => goBack();
 
 /* =========================================================
    STOP NAVIGATION
@@ -1027,7 +1354,7 @@ function go(i, opts){
   const prev = idx;
   idx = Math.max(0, Math.min(stops.length, i));
   savePos();
-  inside = 0; approachedIdx = -1; lastDist = null;
+  inside = 0; approachedIdx = -1; lastDist = null; arrivedIdx = -1; dwell = null;
   revealUntil = 0;                       // names always re-mask on a stop change
   if (pos && idx < stops.length && hasPt(stops[idx])) lastDist = haversine(pos, stops[idx]);
   renderAll();
@@ -1037,17 +1364,30 @@ function go(i, opts){
   if (idx >= stops.length){ stopSim(); }
 }
 function resetRoute(){
-  stopSim(); locked = false; $('flash').classList.remove('show');
+  stopSim();
   closeSheet(); go(0);
 }
-$('nextBtn').onclick = () => { if (idx < stops.length) go(idx + 1, { announce:true }); };
-$('backBtn').onclick = () => { if (idx > 0) go(idx - 1, { announce:true }); };
+const goNext = () => { if (idx < stops.length) go(idx + 1, { announce:true }); };
+const goBack = () => { if (idx > 0){ go(idx - 1, { announce:true }); rearmIdx = idx; } };   // UNDO: don't re-trigger the stop we are still next to
+$('nextBtn').onclick = goNext;
+$('backBtn').onclick = goBack;
 
 /* =========================================================
    POSITION / GEOFENCE
    ========================================================= */
-function onPosition(lat, lng, acc, src){
+// Speed in m/s: the phone's own reading when it gives one, else worked out from two fixes (discounting GPS wobble).
+function fixSpeed(lat, lng, acc, spd, now){
+  let v = (spd != null && Number.isFinite(spd) && spd >= 0) ? spd : null;
+  if (v == null && prevFix){
+    const dt = (now - prevFix.t) / 1000;
+    if (dt > 0.3) v = Math.max(0, haversine(prevFix, { lat, lng }) - (acc || 0) * 0.5) / dt;
+  }
+  prevFix = { lat, lng, t:now };
+  return v;
+}
+function onPosition(lat, lng, acc, src, spd){
   if (sim && src !== 'sim') return;      // sim overrides real GPS while running
+  const now = Date.now(), v = fixSpeed(lat, lng, acc, spd, now);
   pos = { lat, lng, acc };
   if (!drvMark._map) drvMark.addTo(map);
   drvMark.setLatLng([lat, lng]);
@@ -1056,28 +1396,41 @@ function onPosition(lat, lng, acc, src){
   const d = haversine(pos, stops[idx]);
   updateDist(d);
   fit(false);
-  if (locked) return;
+  const fm = fenceM(stops[idx]);
+  if (rearmIdx === idx){ if (d > fm + 10) rearmIdx = -1; else return; }
+  if (arrivedIdx === idx){ dwellStep(d, fm, v, src, now); return; }
   if (d <= APPROACH_M && approachedIdx !== idx){
     approachedIdx = idx;
     speak(`Stop ${idx+1} ahead in ${spokenDist(d)}.`);
   }
-  const goodFix = acc == null || acc <= GEOFENCE_M * 2;     // ignore sloppy GPS fixes
-  if (d <= GEOFENCE_M && goodFix){
+  const goodFix = acc == null || acc <= fm * 2;             // ignore sloppy GPS fixes
+  if (d <= fm && goodFix){
     inside++;
-    if (inside >= (src === 'sim' ? 1 : 2)) arrive();         // 2 consecutive fixes for real GPS
+    if (inside >= (src === 'sim' ? 1 : 2)) arrive(d);        // 2 consecutive fixes for real GPS
   } else inside = 0;
 }
 
-function arrive(){
-  locked = true; inside = 0;
+// Reaching the stop's zone only marks "AT STOP". The stop is completed, and the next one shown,
+// when the bus drives away: it gets farther from the stop while moving above walking pace for a couple of seconds,
+// or it simply leaves the zone.
+function arrive(d){
+  arrivedIdx = idx; inside = 0; dwell = { minD:d, movSince:0 };
+  try { if (navigator.vibrate) navigator.vibrate(150); } catch(e){}
+  renderHud(); updateDist(d);
+}
+function dwellStep(d, fm, v, src, now){
+  dwell.minD = Math.min(dwell.minD, d);
+  if (d > fm + 10){ depart(); return; }                     // clearly outside the stop zone
+  const away = d > dwell.minD + 8;                          // really moving away, not creeping up to the stop
+  if (v != null && v > MOVE_MS && away){
+    if (!dwell.movSince) dwell.movSince = now;
+    else if (now - dwell.movSince >= (src === 'sim' ? 500 : DEPART_HOLD_MS)){ depart(); return; }
+  } else dwell.movSince = 0;
+}
+function depart(){
   const at = idx;
-  $('flashSub').textContent = `Stop ${at + 1} complete`;
-  $('flash').classList.add('show');
-  setTimeout(() => {
-    $('flash').classList.remove('show');
-    locked = false;
-    if (idx === at) go(at + 1, { announce:true });   // skip if driver already advanced manually
-  }, 1500);
+  arrivedIdx = -1; dwell = null;
+  go(at + 1, { announce:true });
 }
 
 /* ---- real GPS ---- */
@@ -1106,7 +1459,7 @@ function startGps(){
   if (stops.length && !stops.some(hasPt)) toast('GPS is on, but no stop has map coordinates yet, so it cannot auto-advance. Use NEXT, or add lat/lng to the stops.');
   gpsWatch = navigator.geolocation.watchPosition(p => {
     gpsState = 'ok'; gpsAcc = p.coords.accuracy; setGpsUi();
-    onPosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy, 'gps');
+    onPosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy, 'gps', p.coords.speed);
   }, err => {
     gpsState = err.code === 1 ? 'denied' : 'error';
     if (err.code === 1){
@@ -1136,29 +1489,37 @@ function startSim(){
   // start from the nearest earlier stop with a point, or ~500 m west of the target; with no coordinates at all
   // the sim just steps through the stops on a timer ("desk test")
   sim = hasPt(t) ? (from ? { lat:from.lat, lng:from.lng } : { lat:t.lat, lng:t.lng - 0.006 }) : { lat:0, lng:0 };
-  simWait = 0;
-  locked = false; inside = 0;
+  simWait = 0; simDwell = 0; prevFix = null;
+  inside = 0;
   if (!stops.some(hasPt)) toast('Simulating without map coordinates: stepping through every stop, about 3 seconds each.');
   $('simBtn').innerHTML = '&#9632; STOP SIMULATION';
   $('simBtn').classList.add('warn');
   setGpsUi(); keepAwake();
-  if (hasPt(t)) onPosition(sim.lat, sim.lng, 5, 'sim');
+  if (hasPt(t)) onPosition(sim.lat, sim.lng, 5, 'sim', SIM_SPEED);
   simTimer = setInterval(simTick, 100);
   speak('Simulated drive started.');
 }
 function simTick(){
-  if (locked || idx >= stops.length) return;
-  if (!hasPt(stops[idx])){                                             // no coordinates: "arrive" after a short pause
+  if (idx >= stops.length) return;
+  if (!hasPt(stops[idx])){                                             // no coordinates: move on after a short pause
     simWait += 100;
-    if (simWait >= SIM_NOGEO_MS){ simWait = 0; arrive(); }
+    if (simWait >= SIM_NOGEO_MS){ simWait = 0; go(idx + 1, { announce:true }); }
     return;
   }
   simWait = 0;
   if (sim.lat === 0 && sim.lng === 0){ sim.lat = stops[idx].lat; sim.lng = stops[idx].lng - 0.006; }   // placeholder position
-  const t = stops[idx], d = haversine(sim, t), step = SIM_SPEED * 0.1;
+  let t = stops[idx], speed = SIM_SPEED;
+  if (arrivedIdx === idx){                                             // at the stop: wait a moment, then drive away toward the next one
+    simDwell += 100;
+    const nxt = stops[idx + 1];
+    if (simDwell < 1500){ onPosition(sim.lat, sim.lng, 5, 'sim', 0); return; }
+    if (!hasPt(nxt)){ depart(); return; }
+    t = nxt;
+  } else simDwell = 0;
+  const d = haversine(sim, t), step = SIM_SPEED * 0.1;
   if (d <= step){ sim.lat = t.lat; sim.lng = t.lng; }
   else { const f = step / d; sim.lat += (t.lat - sim.lat) * f; sim.lng += (t.lng - sim.lng) * f; }
-  onPosition(sim.lat, sim.lng, 5, 'sim');
+  onPosition(sim.lat, sim.lng, 5, 'sim', speed);
 }
 function stopSim(){
   if (simTimer) clearInterval(simTimer);
@@ -1338,8 +1699,21 @@ function sanitizeStop(s){
     riders: (Array.isArray(s.riders) ? s.riders : []).map(x => String(x).trim()).filter(Boolean),
     notes: (Array.isArray(s.notes) ? s.notes : [])
       .map(n => ({ t: NOTE_TYPES.includes(n && n.t) ? n.t : 'info', text: String((n && n.text) || '').trim() }))
-      .filter(n => n.text)
+      .filter(n => n.text),
+    // road snapping: `snapped` coordinates sit on the street centerline; olat/olng keep the original address point; leg is the road path to the next stop
+    snapped: !!s.snapped && lat != null, olat: s.snapped ? finNum(s.olat) : null, olng: s.snapped ? finNum(s.olng) : null,
+    leg: sanitizeLeg(s.leg)
   };
+}
+function sanitizeLeg(l){
+  if (!Array.isArray(l) || l.length < 2 || l.length > 4000) return null;
+  const out = [];
+  for (const p of l){
+    const a = finNum(p && p[0]), b = finNum(p && p[1]);
+    if (a == null || b == null || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+    out.push([a, b]);
+  }
+  return out;
 }
 function sanitizeRoute(r){
   if (!r || !Array.isArray(r.stops) || !r.stops.length) return null;
@@ -1440,7 +1814,7 @@ function deleteRoute(id){
 }
 
 function applyRoute(r){
-  stopSim(); locked = false; $('flash').classList.remove('show');
+  stopSim(); arrivedIdx = -1; dwell = null; rearmIdx = -1;
   revealUntil = 0; clearInterval(revealTimer); revealTimer = null;
   ROUTE = r; stops = r.stops;
   buildMapLayers();
@@ -1721,7 +2095,8 @@ try { const sv = localStorage.getItem(RAW_KEY); if (sv) $('rawText').value = sv;
 function rowHtml(s, i){
   const v = x => esc(x == null ? '' : x);
   const opt = (val, label) => `<option value="${val}"${s.kind === val ? ' selected' : ''}>${label}</option>`;
-  return `<tr data-i="${i}" data-route="${v(s.routeId)}" data-stype="${v(s.stopType)}">
+  const x = (s.snapped || s.leg) ? JSON.stringify({ sn:s.snapped ? 1 : 0, ol:s.olat, og:s.olng, sl:s.lat, sg:s.lng, leg:s.leg }) : '';
+  return `<tr data-i="${i}" data-route="${v(s.routeId)}" data-stype="${v(s.stopType)}"${x ? ` data-x="${v(x)}"` : ''}>
     <td class="n">${i+1}</td>
     <td><input type="text" data-f="time" value="${v(s.time)}"></td>
     <td><input type="text" data-f="title" class="${s.title ? '' : 'bad'}" value="${v(s.title)}"></td>
@@ -1748,7 +2123,11 @@ function syncDraft(){
   draft.name = $('routeName').value.trim();
   draft.stops = [...$('vtBody').rows].map(tr => {
     const g = f => tr.querySelector(`[data-f="${f}"]`).value;
+    let x = {}; try { x = JSON.parse(tr.dataset.x || '{}') || {}; } catch(e){}
+    // keep the snap only while the lat/lng boxes still hold the snapped numbers (editing them by hand clears it)
+    const keep = !!x.sn && Math.abs(parseFloat(g('lat')) - x.sl) < 1e-6 && Math.abs(parseFloat(g('lng')) - x.sg) < 1e-6;
     return sanitizeStop({
+      snapped: keep, olat: keep ? x.ol : null, olng: keep ? x.og : null, leg: x.leg,
       title:g('title'), town:g('town'), time:g('time'), kind:g('kind'),
       riders: g('riders').split(/[\n;]+/), dropoffs: g('dropoffs').split(/[\n;]+/), notes: parseNoteLines(g('notes')),
       lat:g('lat'), lng:g('lng'),
@@ -1763,6 +2142,64 @@ $('cleanBtn').onclick = () => {
   renderTable();
   vStatus(removed ? `Removed ${removed} header/non-stop row${removed === 1 ? '' : 's'}.` : 'No header or non-stop rows found.', removed ? 'ok' : '');
 };
+/* ---- snap pins to the road + build the road route line ---- */
+$('snapBtn').onclick = async () => {
+  syncDraft();
+  const L = draft.stops, mapped = L.filter(hasPt);
+  if (!mapped.length){ vStatus('No stop has coordinates yet. Press FIND COORDINATES first.', 'err'); return; }
+  const btn = $('snapBtn'); btn.disabled = true;
+  try {
+    const la = mapped.map(s => s.lat), ln = mapped.map(s => s.lng);
+    const bbox = { minLat:Math.min(...la) - 0.015, maxLat:Math.max(...la) + 0.015, minLng:Math.min(...ln) - 0.02, maxLng:Math.max(...ln) + 0.02 };
+    vStatus('Downloading street centerlines\u2026 0%', '');
+    const lines = await RNRoad.fetchRoads(bbox, (d, t) => vStatus(`Downloading street centerlines\u2026 ${Math.round(100 * d / Math.max(1, t))}%`, ''));
+    if (!lines.length) throw new Error('no street data came back for this area');
+    vStatus('Snapping pins and tracing the road path\u2026', '');
+    await new Promise(r => setTimeout(r, 30));
+    const G = RNRoad.build(lines);
+    const sn = L.map(s => hasPt(s) ? (G.snap(s.lat, s.lng, 120) || G.snap(s.lat, s.lng, 300)) : null);   // long driveways: look farther if needed
+    const moved = [], offRoad = [];
+    L.forEach((s, i) => {
+      if (!hasPt(s)) return;
+      if (!sn[i]){ offRoad.push(`${i + 1} ${s.title}`); return; }
+      if (!s.snapped){ s.olat = s.lat; s.olng = s.lng; }
+      moved.push(sn[i].d);
+      s.lat = +sn[i].lat.toFixed(6); s.lng = +sn[i].lng.toFixed(6); s.snapped = true;
+    });
+    let legs = 0, noLeg = 0; const detours = [];
+    for (let i = 0; i < L.length; i++){
+      L[i].leg = null;
+      if (i === L.length - 1 || !sn[i] || !sn[i + 1] || L[i].routeId !== L[i + 1].routeId) continue;
+      const r = G.route(sn[i], sn[i + 1]);
+      if (!r){ noLeg++; continue; }
+      L[i].leg = RNRoad.simplify(r.pts, 1.5); legs++;
+      const straight = haversine({ lat:L[i].lat, lng:L[i].lng }, { lat:L[i + 1].lat, lng:L[i + 1].lng });
+      if (r.len > straight * 4 + 400) detours.push(`${i + 1}\u2192${i + 2} (${(r.len / 1609.34).toFixed(1)} mi by road vs ${(straight / 1609.34).toFixed(1)} mi straight)`);
+    }
+    renderTable();
+    const avg = moved.length ? moved.reduce((a, b) => a + b, 0) / moved.length : 0, mx = moved.length ? Math.max(...moved) : 0;
+    const lines2 = [`Snapped ${moved.length} pin${moved.length === 1 ? '' : 's'} onto the street (moved ${Math.round(avg * 3.28)} ft on average, up to ${Math.round(mx * 3.28)} ft) and traced ${legs} road legs. Review the map, then SAVE & USE ROUTE.`];
+    const farSnap = L.map((s, i) => sn[i] && sn[i].d > 120 ? `${i + 1} ${s.title} (${Math.round(sn[i].d * 3.28)} ft from the street)` : null).filter(Boolean);
+    if (farSnap.length) lines2.push(`Long set-back, snapped to the nearest street (check these): ${farSnap.slice(0, 6).join('; ')}${farSnap.length > 6 ? '; \u2026' : ''}`);
+    if (offRoad.length) lines2.push(`No street within 980 ft, left where they were (no road line to or from them): ${offRoad.join('; ')}`);
+    if (noLeg) lines2.push(`${noLeg} leg${noLeg === 1 ? '' : 's'} could not be traced along roads (the map falls back to a straight line there).`);
+    if (detours.length) lines2.push(`Long way round by road (check these are right): ${detours.slice(0, 6).join('; ')}${detours.length > 6 ? '; \u2026' : ''}`);
+    vStatus(lines2.map((l, i) => i ? '\u2022 ' + l : l).join('\n'), (offRoad.length || noLeg) ? 'err' : 'ok');
+  } catch(err){
+    vStatus('Could not snap to the road: ' + (err && err.message || err) + '. Check the internet connection and try again.', 'err');
+  } finally { btn.disabled = false; }
+};
+$('unsnapBtn').onclick = () => {
+  syncDraft();
+  let n = 0;
+  draft.stops.forEach(s => {
+    if (s.snapped && s.olat != null && s.olng != null){ s.lat = s.olat; s.lng = s.olng; n++; }
+    s.snapped = false; s.olat = null; s.olng = null; s.leg = null;
+  });
+  renderTable();
+  vStatus(n ? `Put ${n} pin${n === 1 ? '' : 's'} back at their address points and removed the road line. Nothing is saved until you press SAVE & USE ROUTE.` : 'No snapped pins to undo.', n ? 'ok' : '');
+};
+
 /* ---- reverse for PM ---- */
 $('revBtn').onclick = () => {
   syncDraft();
@@ -1781,8 +2218,11 @@ $('revBtn').onclick = () => {
   const order = [], groups = new Map();
   L.forEach(s => { const k = s.routeId || ''; if (!groups.has(k)){ groups.set(k, []); order.push(k); } groups.get(k).push(s); });
   const out = [];
-  order.forEach(k => groups.get(k).slice().reverse().forEach(s => {
+  order.forEach(k => { const g = groups.get(k); g.slice().reverse().forEach((s, j) => {
     const o = JSON.parse(JSON.stringify(s));
+    // the road path to the next stop is the old path (next stop -> this stop) run backwards
+    const oldLeg = j < g.length - 1 ? g[g.length - 2 - j].leg : null;
+    o.leg = oldLeg ? oldLeg.slice().reverse() : null;
     o.routeId = keyMap.has(k) ? keyMap.get(k) : o.routeId;
     o.time = '';
     o.riders = s.dropoffs.slice(); o.dropoffs = s.riders.slice();            // names follow the kids: they are dropped where they were picked up
@@ -1790,7 +2230,7 @@ $('revBtn').onclick = () => {
     if (s.stopType === 'DEST'){ o.stopType = 'START'; o.kind = 'pickup'; o.title = 'START \u00B7 ' + o.title.replace(/^START\s*\u00B7\s*/, ''); }       // the school becomes the PM start
     else if (s.stopType === 'START'){ o.stopType = 'DEST'; o.kind = 'drop'; o.title = o.title.replace(/^START\s*\u00B7\s*/, ''); o.expected = null; }  // the bus lot becomes the end
     out.push(o);
-  }));
+  }); });
   draft = { name: flipName(draft.name || 'Route') , meta: newMetas[0] || Object.assign({}, draft.meta, { startTime: '', endTime: '' }), routes: newMetas, stops: out };
   renderTable();
   vStatus(`${isPM ? 'Reversed back to the AM version' : 'PM version made'}: ${out.length} stops in reverse order, pickups and drop-offs swapped, name now "${draft.name}". ` +
