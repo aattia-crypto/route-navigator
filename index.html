@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Driver Route Sheet &amp; Navigator</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#12161b; --card:#181d24; --line:#252d37;
+    --txt:#ffffff; --mut:#9aa6b2;
+    --amber:#fbbf24; --green:#22c55e; --red:#ef4444; --blue:#38bdf8; --purple:#a78bfa;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+  button:disabled{opacity:.35;cursor:default}
+
+  #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+
+  /* ---------- header ---------- */
+  header{flex:0 0 auto;padding:10px 14px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+  .hrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .rname{font-size:14px;font-weight:700;color:var(--mut);letter-spacing:.04em;text-transform:uppercase;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .progress-txt{font-size:20px;font-weight:900;white-space:nowrap}
+  .bar{height:5px;background:var(--line);margin:8px -14px 0}
+  .bar > i{display:block;height:100%;width:0;background:var(--green);transition:width .4s}
+
+  /* ---------- AM / PM route switcher ---------- */
+  #routeBar{display:none;grid-auto-flow:column;grid-auto-columns:1fr;margin:0 -14px;border-top:1px solid var(--line)}
+  #routeBar button{min-height:56px;font-size:26px;font-weight:900;letter-spacing:.06em;background:#1a2028;color:var(--mut);
+    border-right:1px solid var(--line);padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #routeBar button:last-child{border-right:0}
+  #routeBar button.on{background:var(--amber);color:#000}
+  #routeBar button:active:not(.on){filter:brightness(1.3)}
+  .sroute{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+  .sroute.act{border-color:var(--green)}
+  .sroute .sname{flex:1;min-width:0}
+  .sroute .sname b{display:block;font-size:15px;overflow-wrap:anywhere}
+  .sroute .sname span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+  .sroute button{background:#232b35;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:900;flex:0 0 auto}
+  .sroute button.del{color:#fca5a5}
+
+  /* ---------- layout ---------- */
+  #main{flex:1;min-height:0;display:flex;flex-direction:column}
+  #map{flex:0 0 34%;background:#0f1216;position:relative}
+  #panel{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);position:relative}
+  #card{flex:1;overflow-y:auto;padding:14px 14px 8px}
+  @media (min-width:900px){
+    #main{flex-direction:row-reverse}
+    #map{flex:1}
+    #panel{flex:0 0 500px;border-right:1px solid var(--line)}
+  }
+
+  /* ---------- stop card ---------- */
+  .kicker{font-size:15px;font-weight:800;letter-spacing:.08em;color:var(--amber);text-transform:uppercase}
+  .title{font-size:clamp(28px,7vw,38px);font-weight:900;line-height:1.1;margin:4px 0 2px}
+  .town{font-size:17px;color:var(--mut);font-weight:600}
+  .stats{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin:14px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+  .stat .lbl{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+  .stat .big{font-size:clamp(40px,11vw,56px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+  .stat .big small{font-size:.4em;font-weight:800;color:var(--mut);margin-left:6px}
+  .stat .subtxt{font-size:13px;color:var(--mut);font-weight:600;min-height:16px}
+  .stats.three{grid-template-columns:1.2fr 1fr 1fr}
+  .stats.three .stat{padding:10px}
+  .stats.three .big{font-size:clamp(32px,9vw,44px)}
+  #distStat.near{border-color:var(--green)}
+  #distStat.near .big{color:var(--green)}
+  .stat.pick .big{color:var(--amber)}
+  .stat.drop .big{color:var(--blue)}
+
+  .banner{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin:0 0 10px;
+    border:2px solid;background:rgba(255,255,255,.04)}
+  .banner .tag{flex:0 0 auto;font-size:12px;font-weight:900;letter-spacing:.1em;padding:4px 8px;border-radius:6px;color:#000;margin-top:2px}
+  .banner .txt{font-size:19px;font-weight:700;line-height:1.25}
+  .banner.driveway{border-color:var(--amber)} .banner.driveway .tag{background:var(--amber)}
+  .banner.medical{border-color:var(--red);background:rgba(239,68,68,.12)} .banner.medical .tag{background:var(--red);color:#fff}
+  .banner.student{border-color:var(--purple)} .banner.student .tag{background:var(--purple)}
+  .banner.info{border-color:var(--blue)} .banner.info .tag{background:var(--blue)}
+
+  .riders{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+  .riders .lbl{display:flex;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chip{background:#232b35;border-radius:999px;padding:6px 14px;font-size:20px;font-weight:800}
+  .riders.revealed{border-color:var(--green)}
+  .riders.revealed .chip{background:rgba(34,197,94,.18);color:#bbf7d0}
+  .rbar{height:4px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden;display:none}
+  .riders.revealed .rbar{display:block}
+  .rbar i{display:block;height:100%;background:var(--green);width:100%}
+
+  .complete{text-align:center;padding:30px 6px}
+  .complete .check{font-size:80px;color:var(--green);line-height:1}
+  .complete h2{font-size:34px;margin:10px 0 6px}
+  .complete p{color:var(--mut);font-size:18px;margin:0 0 20px}
+
+  /* ---------- dock ---------- */
+  #dock{flex:0 0 auto;padding:8px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+  .row{display:flex;gap:8px;margin-bottom:8px}
+  .row:last-child{margin-bottom:0}
+  .btn{flex:1;border-radius:14px;background:#232b35;font-weight:900;letter-spacing:.04em;min-height:48px;padding:6px 8px;font-size:15px}
+  .btn.big{min-height:68px;font-size:22px}
+  .btn.next{flex:2;background:var(--amber);color:#000}
+  .btn.on{background:var(--green);color:#000}
+  .btn.warn{background:var(--blue);color:#000}
+  .btn.wide{flex:2}
+  .btn:active:not(:disabled){filter:brightness(1.25)}
+
+  /* ---------- arrival flash ---------- */
+  #flash{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;
+    background:var(--green);color:#00170a;text-align:center;padding:20px}
+  #flash.show{display:flex;animation:pop .25s ease-out}
+  #flash b{font-size:clamp(44px,12vw,68px);font-weight:900}
+  #flash span{font-size:24px;font-weight:800}
+  @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+
+  /* ---------- status pills over map ---------- */
+  .maptools{position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:8px}
+  .mt{background:rgba(11,13,16,.88);border:1px solid var(--line);border-radius:10px;font-weight:800;font-size:13px;padding:8px 12px}
+  #recenter{display:none;font-size:18px}
+  #gpsPill.ok{color:var(--green)} #gpsPill.bad{color:var(--red)} #gpsPill.sim{color:var(--blue)}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed;inset:0;z-index:2000;background:var(--bg);display:none;flex-direction:column}
+  .overlay.show{display:flex}
+  .ohead{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid var(--line)}
+  .ohead h2{margin:0;font-size:22px}
+  .olist{flex:1;overflow-y:auto;padding:12px 14px}
+  .srow{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
+  .srow.cur{border-color:var(--amber)}
+  .srow.done{opacity:.5}
+  .num{flex:0 0 40px;height:40px;border-radius:50%;background:#3b82f6;display:grid;place-items:center;font-weight:900;font-size:18px}
+  .srow.cur .num{background:var(--amber);color:#000}
+  .srow.done .num{background:#374151}
+  .sinfo{flex:1;min-width:0}
+  .sinfo .t{font-size:19px;font-weight:800}
+  .sinfo .m{font-size:14px;color:var(--mut);font-weight:600;margin-top:2px}
+  .sinfo .n{font-size:14px;margin-top:6px;font-weight:700}
+  .sinfo .n.driveway{color:var(--amber)} .sinfo .n.medical{color:#fca5a5} .sinfo .n.student{color:var(--purple)} .sinfo .n.info{color:var(--blue)}
+  .ofoot{padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px}
+
+  #pinOv{align-items:center;justify-content:center;background:rgba(0,0,0,.88)}
+  .pinbox{width:min(340px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;text-align:center}
+  .pinbox h3{margin:0 0 4px;font-size:22px}
+  .pinbox p{margin:0 0 14px;color:var(--mut);font-size:14px}
+  .dots{display:flex;justify-content:center;gap:14px;margin-bottom:16px}
+  .dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mut)}
+  .dots i.f{background:var(--txt);border-color:var(--txt)}
+  .dots.shake{animation:shake .35s}
+  .dots.shake i{border-color:var(--red)}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pad button{height:62px;border-radius:14px;background:#232b35;font-size:26px;font-weight:800}
+  .pad button.f{font-size:15px;background:transparent;color:var(--mut)}
+
+  /* ---------- admin ---------- */
+  .hrow .right{display:flex;align-items:center;gap:10px}
+  .gear{flex:0 0 auto;background:#232b35;border-radius:10px;width:42px;height:36px;font-size:20px;line-height:1;padding:0}
+  .asec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+  .asec h3{margin:0 0 4px;font-size:18px}
+  .hint{color:var(--mut);font-size:13px;margin:0 0 10px;line-height:1.4}
+  .arow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .filebtn{display:grid;place-items:center;text-align:center;cursor:pointer;flex:0 0 auto;padding:6px 18px}
+  .status{font-size:14px;font-weight:700;color:var(--blue);min-height:20px;margin-bottom:8px;word-break:break-word;white-space:pre-line}
+  .status.err{color:var(--red)} .status.ok{color:var(--green)}
+  #adminOv textarea,#adminOv input[type=text],#adminOv select{background:#0f1318;color:#fff;border:1px solid var(--line);
+    border-radius:8px;font:inherit;font-size:14px;padding:6px 8px;width:100%}
+  #rawText{min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:13px;margin-bottom:10px}
+  .twrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+  #vt{border-collapse:collapse;min-width:1400px;width:100%}
+  #vt th{font-size:11px;letter-spacing:.08em;color:var(--mut);text-align:left;padding:8px;background:#0f1318}
+  #vt td{padding:6px;vertical-align:top;border-top:1px solid var(--line)}
+  #vt td.n{font-weight:900;color:var(--amber);padding-top:12px}
+  #vt textarea{min-height:68px;resize:vertical}
+  #vt input.bad{border-color:var(--amber)!important;background:rgba(251,191,36,.12)!important}
+  .racts{display:flex;flex-direction:column;gap:4px}
+  .racts button{background:#232b35;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:800;min-width:40px}
+  .racts button.del{color:#fca5a5}
+  .abadge{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:#232b35;color:var(--mut)}
+  .abadge.saved{background:rgba(34,197,94,.18);color:#bbf7d0}
+  .btn.danger{background:#3b1d1d;color:#fca5a5}
+  #adminOv .ofoot .btn{min-height:54px}
+  #pickBar{position:fixed;left:0;right:0;top:0;z-index:2500;display:none;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--amber);color:#000;padding:10px 14px;font-weight:900;font-size:16px}
+  #pickBar.show{display:flex}
+  #pickBar button{background:#000;color:#fff;border-radius:10px;padding:8px 14px;font-weight:900}
+  body.picking #map{cursor:crosshair}
+
+  /* ---------- map markers ---------- */
+  .pin{width:32px;height:32px;border-radius:50%;background:#3b82f6;color:#fff;border:2px solid #fff;
+    display:grid;place-items:center;font:900 15px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+  .pin.done{background:#374151;color:#9ca3af;border-color:#6b7280}
+  .pin.cur{background:var(--amber);color:#000;width:38px;height:38px;font-size:18px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(251,191,36,.7)}100%{box-shadow:0 0 0 18px rgba(251,191,36,0)}}
+  .drv{width:20px;height:20px;border-radius:50%;background:#22d3ee;border:3px solid #fff;box-shadow:0 0 0 6px rgba(34,211,238,.3)}
+  .leaflet-container{background:#0f1216;font-family:inherit}
+  .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.8)}
+  .diag{display:none;border:2px solid var(--red);background:rgba(239,68,68,.1);border-radius:12px;padding:12px;margin:0 0 10px;font-size:15px;font-weight:700;line-height:1.4}
+  .diag.show{display:block}
+  .diag pre{margin:8px 0 0;font:12px/1.4 ui-monospace,Consolas,monospace;font-weight:400;color:#fca5a5;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:auto}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:3000;background:var(--green);color:#00170a;
+    font-weight:900;font-size:17px;padding:14px 22px;border-radius:14px;display:none;max-width:92vw;text-align:center}
+  #toast.show{display:block}
+  .leaflet-control-attribution{background:rgba(11,13,16,.7)!important;color:#7b8794!important;font-size:10px}
+  .leaflet-control-attribution a{color:#9aa6b2!important}
+  .leaflet-bar a{background:#12161b;color:#fff;border-color:var(--line)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="hrow">
+      <div class="rname" id="rname"></div>
+      <div class="right">
+        <div class="progress-txt" id="progTxt"></div>
+        <button class="gear" id="adminBtn" title="Admin: import route" aria-label="Admin">&#9881;</button>
+      </div>
+    </div>
+    <div class="bar"><i id="progBar"></i></div>
+    <div id="routeBar" aria-label="Switch route"></div>
+  </header>
+
+  <div id="main">
+    <div id="map">
+      <div class="maptools">
+        <div class="mt" id="gpsPill">GPS OFF</div>
+        <button class="mt" id="recenter" title="Re-center">&#9678;</button>
+      </div>
+    </div>
+    <div id="panel">
+      <div id="card"></div>
+      <div id="dock">
+        <div class="row">
+          <button class="btn big" id="backBtn">&#9664; BACK</button>
+          <button class="btn big next" id="nextBtn">NEXT STOP &#9654;</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="gpsBtn">GPS OFF</button>
+          <button class="btn" id="voiceBtn">VOICE OFF</button>
+          <button class="btn" id="pinBtn">&#128274; NAMES</button>
+        </div>
+        <div class="row">
+          <button class="btn wide" id="simBtn">&#9654; SIMULATE DRIVE</button>
+          <button class="btn" id="sheetBtn">SHEET</button>
+        </div>
+      </div>
+      <div id="flash"><b>ARRIVED</b><span id="flashSub"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Route sheet -->
+<div class="overlay" id="sheet">
+  <div class="ohead"><h2 id="sheetTitle">Route Sheet</h2><button class="btn" style="flex:0 0 auto;padding:8px 18px" id="sheetClose">CLOSE</button></div>
+  <div class="olist" id="sheetList"></div>
+  <div class="ofoot"><button class="btn" id="resetBtn">RESTART ROUTE</button></div>
+</div>
+
+<!-- Admin: import & verify route -->
+<div class="overlay" id="adminOv">
+  <div class="ohead">
+    <h2>&#9881; Admin &middot; Route Import</h2>
+    <button class="btn" style="flex:0 0 auto;padding:8px 18px" id="adminClose">CLOSE</button>
+  </div>
+  <div class="olist">
+    <div class="asec">
+      <h3>Saved routes</h3>
+      <p class="hint">Every route you save stays here, so AM and PM are ready every day. Tap <b>AM / PM</b> on the main screen to switch. Saving with the same name updates that route; a new name adds another.</p>
+      <div id="savedList"></div>
+      <div class="arow">
+        <button class="btn" style="flex:0 0 auto;padding:6px 18px" id="expBtn" title="Download ALL saved routes (AM + PM) as one .json file, optionally password-protected">&#11015; EXPORT ALL ROUTES (.json)</button>
+        <label class="btn filebtn" id="impLbl" title="Load a .json exported from this app. Routes with the same name are replaced; the others are kept.">&#11014; IMPORT ROUTES (.json)<input type="file" id="importIn" accept="application/json,.json" hidden></label>
+      </div>
+      <div class="status" id="sStatus"></div>
+    </div>
+    <div class="asec">
+      <h3>1 &middot; Load route sheet</h3>
+      <p class="hint">Scanned PDF, photo, or pasted text. Everything is read and parsed inside this browser; your file is never uploaded.
+        (OCR/PDF libraries are downloaded from a CDN the first time they are used.)</p>
+      <div class="arow">
+        <label class="btn filebtn" id="fileLbl">&#128196; PDF / IMAGE<input type="file" id="fileIn" accept="application/pdf,.pdf,image/*" hidden></label>
+        <span class="abadge" id="routeSrc"></span>
+      </div>
+      <div class="status" id="aStatus"></div>
+      <div class="diag" id="parseDiag"></div>
+      <textarea id="rawText" spellcheck="false" placeholder="&hellip;or paste the route sheet text here"></textarea>
+      <button class="btn big" id="parseBtn" style="width:100%">RUN PARSER</button>
+    </div>
+    <div class="asec">
+      <h3>2 &middot; Quick-Verify</h3>
+      <p class="hint">Fix anything the parser got wrong. Riders: one name per line. Notes: one per line as <b>driveway:</b> / <b>medical:</b> / <b>student:</b> / <b>info:</b> text.
+        Stops without lat/lng still show, but cannot auto-advance. Use &#128205; to tap the map, or paste &ldquo;lat, lng&rdquo; into the Lat box.</p>
+      <input type="text" id="routeName" placeholder="Route name">
+      <div class="hint" id="metaLine" style="margin:8px 0 0"></div>
+      <div class="twrap">
+        <table id="vt">
+          <thead><tr>
+            <th style="width:34px">#</th><th style="width:92px">TIME</th><th style="width:190px">STOP / ADDRESS</th><th style="width:130px">TOWN</th>
+            <th style="width:110px">TYPE</th><th style="width:56px">COUNT</th><th style="width:160px">PICKUP NAMES</th><th style="width:160px">DROP-OFF NAMES</th><th style="width:270px">NOTES</th>
+            <th style="width:96px">LAT</th><th style="width:96px">LNG</th><th style="width:56px"></th>
+          </tr></thead>
+          <tbody id="vtBody"></tbody>
+        </table>
+      </div>
+      <div class="arow">
+        <button class="btn" style="flex:0 0 auto;padding:6px 18px" id="addStopBtn">+ ADD STOP</button>
+        <button class="btn" style="flex:0 0 auto;padding:6px 18px" id="cleanBtn" title="Remove rows that are page headers, summaries, directions, or student rows instead of real stops">&#129529; DELETE HEADER / NON-STOP ROWS</button>
+        <button class="btn" style="flex:0 0 auto;padding:6px 18px" id="revBtn" title="Make a PM version: reverse the stop order, swap pickups and drop-offs, add - PM to the name. Nothing is saved until you press SAVE.">&#8645; REVERSE FOR PM</button>      </div>
+      <div class="arow" style="margin-top:8px">
+        <button class="btn next" style="flex:0 0 auto;padding:8px 18px" id="geoBtn" title="Fill in lat/lng for every stop that has none">&#128205; FIND COORDINATES FOR STOPS</button>
+        <select id="geoScope" style="flex:1 1 220px;min-width:0;background:#10151d;color:#e8edf5;border:1px solid #2c3645;border-radius:8px;padding:8px;font-size:13px"></select>
+      </div>
+      <div class="hint" id="geoInfo" style="margin:6px 0 0"></div>
+      <div class="status" id="vStatus"></div>
+    </div>
+  </div>
+  <div class="ofoot">
+    <button class="btn danger" id="clearRouteBtn" title="Delete the saved route named in the table (other saved routes stay)">DELETE ROUTE</button>
+    <button class="btn next" id="saveRouteBtn">SAVE &amp; USE ROUTE</button>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="pickBar"><span id="pickTxt">Tap the map to place the stop</span><button id="pickCancel">CANCEL</button></div>
+
+<!-- PIN pad -->
+<div class="overlay" id="pinOv">
+  <div class="pinbox">
+    <h3>Enter PIN</h3>
+    <p>Rider names show for 10 seconds</p>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- =====================================================================
+     PARSER SLOT: parseWachusettRouteSheet(text)
+     Built for the Wachusett "Bus Driver Directions" sheet (works on OCR text too).
+     To use your own parser, replace this whole function. The Admin modal accepts
+     an array of stops or { name, meta, routes, stops, warnings }; field names are
+     matched loosely in normalizeParsed().
+
+     Rules implemented here:
+       * A stop is created ONLY by a "time + START / STOP / DEST" line, e.g.
+           6:30 am START 175 E COUNTY RD      6:31 am STOP 242 EAST COUNTY RD 3
+           7:05 am DEST WACHUSETTS REGIONAL HS 34
+         The time is read tolerantly, because OCR often damages it
+         ("/ 30 am START", "J 6:31am STOP", "6:34 STOP"). A repaired time is
+         reported in the warnings. Nothing else can start a stop.
+       * Header / title / summary / column-header / timestamp lines are skipped;
+         their data goes into route metadata (routeId, bus, startTime, endTime,
+         totalRiders...), never into stops.
+       * "Continue on...", turns, student rows, Grade:, Medical Data:, Student
+         Notes:, Comments: attach to the CURRENT stop only.
+       * Stops keep the exact top-to-bottom order of the sheet (no sorting).
+       * Each stop has pickups (riders) and/or drop-offs (dropoffs), plus the count
+         printed on the row ("expected"). Under a PICKUP label students are pickups,
+         under a DROP OFF label they are drop-offs; both can occur at one stop.
+         Kind: pickup / drop / both. A row with no PICKUP label, no students and a
+         count (e.g. "STOP NAQUAG ELEMENTARY 30") is treated as a drop-off and
+         listed in the warnings so you can verify. DEST rows are drop-offs.
+     ===================================================================== -->
+<script id="parser-slot">
+function parseWachusettRouteSheet(text){
+  // Header / title / summary / column-header / timestamp lines: skipped, never stops.
+  const HEADER_RES = [
+    /Wachusett Regional School District/i, /Bus Driver Directions/i, /\bPage\s+\d+/i,
+    /\bRoute\s*:/i, /\bBus\s*:/i, /\bDriver\s*:/i, /\bAnchor\s*:/i,
+    /\bStart Time\s*:/i, /\bEnd Time\s*:/i, /\bTotal Time\s*:/i, /\bDistance\s*:/i,
+    /\bTotal Riders\s*:/i, /\bMax Load\s*:/i, /\bRoute Days\s*:/i, /\bSchedule Day\s*:/i, /\bPackage\s*#\s*:/i,
+    /Driver Sign-?\s*(?:On|Off)/i,
+    /Pick\s*Up\s+Drop\s*Off/i, /^Distance\s*$/i,
+    /^(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/\d{4}\b/   // print timestamp, e.g. 12/16/2026 6:12 AM (not an address like 70/72/68)
+  ];
+  const DIRECTION_RE = /^[^A-Za-z0-9]*(?:Continue on|Left turn|Right turn|Start on|Turn (?:left|right)|Bear (?:left|right)|Merge|U-?turn|>>)/i;
+
+  const warnings = [];
+  const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const same = (a, b, n) => norm(a).slice(0, n) === norm(b).slice(0, n);
+  const titleCase = s => s.toLowerCase().replace(/(^|[\s'\-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  const initialsOf = n => n.split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase() + '.').join('');
+  const fmt12 = (h24, m) => { const ap = h24 >= 12 ? 'PM' : 'AM'; const h = h24 % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
+  const to24 = (h, ap) => (h % 12) + (ap === 'PM' ? 12 : 0);
+  const parseT = t => { const m = String(t || '').match(/(\d{1,2}):(\d{2})\s*([AP])M/i); return m ? { h24: to24(+m[1], m[3].toUpperCase() + 'M'), m: +m[2] } : null; };
+  const fmtHeaderTime = (hm, ap) => { const [h, m] = hm.split(':'); return `${+h}:${m} ${ap[0].toUpperCase()}M`; };
+
+  // ---- route contexts (a PDF can hold several routes) ----
+  const routes = [];
+  let ctx = null;
+  const newCtx = () => (ctx = { routeId:'', bus:'', startTime:'', endTime:'', totalRiders:null, maxLoad:null, anchor:'', directions:'', last:null }, routes.push(ctx), ctx);
+  const ensure = () => ctx || newCtx();
+
+  function readHeader(line){
+    let m;
+    if ((m = line.match(/Bus Driver Directions\s*(?:For)?\s*(.*)$/i))){
+      const d = m[1].trim();
+      if (ctx && ctx.directions && d && !same(d, ctx.directions, 12)) newCtx();
+      ensure(); if (d && !ctx.directions) ctx.directions = d;
+    }
+    if ((m = line.match(/\bRoute\s*:\s*(.+?)(?=\s+Start Time\s*:|\s+Total Riders\s*:|\s*$)/i))){
+      const id = m[1].replace(/\s*~+\s*$/, '').trim();
+      if (ctx && ctx.routeId && !ctx.directions && id && !same(id, ctx.routeId, 10)) newCtx();
+      ensure(); if (id && !ctx.routeId) ctx.routeId = id;
+    }
+    ensure();
+    if (!ctx.startTime && (m = line.match(/\bStart Time\s*:\s*(\d{1,2}:\d{2})\s*([AP])M?/i))) ctx.startTime = fmtHeaderTime(m[1], m[2]);
+    if (!ctx.endTime   && (m = line.match(/\bEnd Time\s*:\s*(\d{1,2}:\d{2})\s*([AP])M?/i)))   ctx.endTime   = fmtHeaderTime(m[1], m[2]);
+    if (ctx.totalRiders == null && (m = line.match(/\bTotal Riders\s*:\s*(\d+)/i))) ctx.totalRiders = +m[1];
+    if (ctx.maxLoad == null && (m = line.match(/\bMax Load\s*:\s*(\d+)/i))) ctx.maxLoad = +m[1];
+    if (!ctx.bus && (m = line.match(/\bBus\s*:\s*(\S+)/i))) ctx.bus = m[1];
+    if (!ctx.anchor && (m = line.match(/\bAnchor\s*:\s*(.+?)(?=\s+Distance\s*:|\s*$)/i))) ctx.anchor = m[1].replace(/\s*~+\s*$/, '').trim();
+  }
+
+  // A stop line = (damaged) time + START|STOP|DEST within the first ~22 characters.
+  // Returns { type, rest, time, repaired } or null. Student rows and header lines never qualify.
+  function matchAnchor(line){
+    if (/Grade\b/i.test(line)) return null;
+    const km = line.match(/\b(START|STOP|DEST)\b(?!\s*(?:Time|Day)\b)/i);
+    if (!km || km.index > 22) return null;
+    const pre = line.slice(0, km.index);
+    let h = null, mi = null, apLetter = '', m;
+    if ((m = pre.match(/(\d{1,2})\s*[:.;]\s*(\d{2})(?!\d)\s*([apg])?\.?\s*m?\b/i))){ h = +m[1]; mi = +m[2]; apLetter = (m[3] || '').toLowerCase(); }
+    else if ((m = pre.match(/(\d{2})\s*([apg])\.?\s*m\b/i))){ mi = +m[1]; apLetter = m[2].toLowerCase(); }
+    else if ((m = pre.match(/[:.;]\s*(\d{2})(?!\d)/))){ mi = +m[1]; }
+    else return null;                                   // no time-like text before the keyword: not a stop
+    if (mi > 59 || (h != null && (h < 1 || h > 12))) h = null;
+    ensure();
+    const ref = ctx.last || parseT(ctx.startTime);      // previous stop time (or the route's start time)
+    let time = '', repaired = false;
+    if (h != null){
+      let ap = apLetter === 'a' ? 'AM' : apLetter === 'p' ? 'PM' : null;
+      if (!ap){ ap = ref ? (ref.h24 >= 12 ? 'PM' : 'AM') : 'AM'; repaired = true; }   // am/pm unreadable
+      const t24 = to24(h, ap); time = fmt12(t24, mi); ctx.last = { h24: t24, m: mi };
+    } else if (mi != null && ref){                       // hour lost to OCR: take it from the previous stop / route start
+      let t24 = ref.h24; if (mi < ref.m) t24 = (t24 + 1) % 24;
+      time = fmt12(t24, mi); repaired = true; ctx.last = { h24: t24, m: mi };
+    } else { repaired = true; }
+    return { type: km[1].toUpperCase(), rest: line.slice(km.index + km[0].length).trim(), time, repaired };
+  }
+
+  const lines = String(text).replace(/\r/g, '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const stops = [];
+  let cur = null, lastPick = null, lastStudent = '', lastNote = null;
+
+  for (const line of lines){
+    // 1) stop rule
+    const a = matchAnchor(line);
+    let m;
+    if (a){
+      let rest = a.rest, expected = null;
+      if (a.type !== 'START'){
+        const cm = rest.match(/^(.*[A-Za-z].*?)\s+(\d{1,3})\W*$/);       // count printed at the end, e.g. "242 EAST COUNTY RD 3"
+        if (cm){ rest = cm[1].trim(); expected = +cm[2]; }
+      }
+      cur = { title: a.type === 'START' ? `START \u00B7 ${rest}` : rest, town:'', time: a.time,
+              kind:'pickup', stopType:a.type, expected, riders:[], dropoffs:[], notes:[],
+              _ctx: ctx, _sec:'pickup', _hasP:false, _hasD:false, _repaired: a.repaired };
+      stops.push(cur); lastStudent = ''; lastNote = null;
+      if (a.type !== 'DEST') lastPick = cur;
+      continue;
+    }
+    // 2) header / title / summary lines: harvest metadata, never a stop
+    if (HEADER_RES.some(re => re.test(line))){ readHeader(line); lastNote = null; continue; }
+    if (!cur) continue;
+
+    // 3) lines that belong to the current stop. A DEST (final drop-off) row can be followed by overflow
+    //    student rows from the previous page; those belong to the last real stop, not the destination.
+    const T = (cur.stopType === 'DEST' && lastPick) ? lastPick : cur;
+    if (line.length <= 16 && /\bDROP\s*-?\s*OFF\s*$/i.test(line)){ T._sec = 'drop'; T._hasD = true; lastNote = null; continue; }
+    if (line.length <= 16 && /\bPICK\s*-?\s*UP\s*$/i.test(line)){ T._sec = 'pickup'; T._hasP = true; lastNote = null; continue; }
+
+    if ((m = line.match(/^(.+?)\s+Grade\b/i))){                                // student row: "JOSHUA ANOM 242 E COUNTY RD Grade: 11"
+      const toks = m[1].split(/\s+/);
+      let k = toks.findIndex(t => /\d/.test(t));
+      if (k < 0) k = Math.min(2, toks.length);
+      const name = titleCase(toks.slice(0, k).join(' ').replace(/[^A-Za-z'\-\s.]/g, '').trim());
+      if (name){
+        lastStudent = initialsOf(name);
+        // overflow rows printed after the DEST line are often a repeat of a student already listed
+        const dup = T !== cur && stops.some(x => x._ctx === T._ctx && (x.riders.includes(name) || x.dropoffs.includes(name)));
+        if (!dup) (T._sec === 'drop' ? T.dropoffs : T.riders).push(name);
+      }
+      lastNote = null; continue;
+    }
+    const who = lastStudent ? lastStudent + ' ' : '';
+    const addNote = (t, body) => {
+      body = body.trim();
+      if (!body){ lastNote = null; return; }
+      const n = t ? { t, text: who + body } : { text: who + body };
+      T.notes.push(n); lastNote = n;
+    };
+    if ((m = line.match(/^Medical Data\b\s*:?\s*(.*)$/i)))  { addNote('medical', m[1]); continue; }
+    if ((m = line.match(/^Student Notes\b\s*:?\s*(.*)$/i))) { addNote('student', m[1]); continue; }
+    if ((m = line.match(/^Comments?\b\s*:?\s*(.*)$/i)))     { addNote('', m[1]); continue; }
+    if (/turn\s?around/i.test(line)){
+      T.notes.push({ t:'driveway', text:'After this stop: ' + line.replace(/\s+\d+(?:\.\d+)?$/, '').replace(/[<>]/g, '').trim() });
+      lastNote = null; continue;
+    }
+    if (DIRECTION_RE.test(line) || /^[\W_]*$/.test(line)){ lastNote = null; continue; }   // directions and OCR scribbles are ignored
+    if (lastNote){ lastNote.text += ' ' + line; continue; }                              // wrapped 2nd line of a note value
+  }
+
+  // ---- decide pickup / drop / both for each stop ----
+  const inferredDrops = [], repairedTimes = [];
+  stops.forEach((s, i) => {
+    if (s.stopType === 'DEST') s.kind = 'drop';
+    else if (s._hasD || s.dropoffs.length) s.kind = (s.riders.length || s._hasP) ? 'both' : 'drop';
+    else if (s._hasP || s.riders.length) s.kind = 'pickup';
+    else if (s.stopType === 'STOP' && s.expected > 0){ s.kind = 'drop'; inferredDrops.push(`${i + 1} ${s.title}`); }
+    else s.kind = 'pickup';
+    if (s._repaired) repairedTimes.push(`${i + 1} ${s.title} \u2192 ${s.time || '(no time)'}`);
+  });
+  if (repairedTimes.length) warnings.push(`${repairedTimes.length} stop time${repairedTimes.length === 1 ? ' was' : 's were'} damaged by OCR and repaired. Verify: ${repairedTimes.slice(0, 6).join('; ')}${repairedTimes.length > 6 ? '; \u2026' : ''}`);
+  if (inferredDrops.length) warnings.push(`Treated as drop-offs (no PICKUP label or students, only a count): ${inferredDrops.join('; ')}`);
+
+  const metas = routes
+    .filter(r => r.routeId || r.directions || stops.some(s => s._ctx === r))
+    .map(r => ({ routeId:r.routeId, name:r.directions, bus:r.bus, startTime:r.startTime, endTime:r.endTime,
+                 totalRiders:r.totalRiders, maxLoad:r.maxLoad, anchor:r.anchor, _ctx:r }));
+  const out = stops.map(s => {
+    const meta = metas.find(x => x._ctx === s._ctx);
+    const o = Object.assign({}, s, { routeId: meta ? (meta.routeId || meta.name) : '' });
+    ['_ctx', '_sec', '_hasP', '_hasD', '_repaired'].forEach(k => delete o[k]);
+    return o;
+  });
+  metas.forEach(x => delete x._ctx);
+  const first = metas[0] || {};
+  const base = first.name || first.routeId || '';
+  return { name: base ? base + (metas.length > 1 ? ` +${metas.length - 1} more route${metas.length > 2 ? 's' : ''}` : '') : '',
+           meta: first, routes: metas, stops: out, warnings };
+}
+</script>
+
+<!-- =====================================================================
+     LOCAL GEOCODER (RNGeo). Looks stop addresses up in MassGIS Master Address Points (public state data).
+     Only a town-wide table of addresses is DOWNLOADED (the query names towns, never your stops); it is cached in
+     IndexedDB and all matching happens on this device. Rider/stop addresses are never sent anywhere.
+     ===================================================================== -->
+<script id="geo-slot">
+window.RNGeo = (function(){
+  'use strict';
+  const BASE = 'https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/MassGIS_Master_Address_Points/FeatureServer/0/query';
+  const SCOPES = {
+    wachusett: { label:'Wachusett towns: Holden, Rutland, Paxton, Princeton, Sterling (about 20,000 addresses)',
+                 where:"COMMUNITY_NAME IN ('HOLDEN','RUTLAND','PAXTON','PRINCETON','STERLING')" },
+    county:    { label:'All of Worcester County (about 430,000 addresses, large)', where:"COUNTY='WORCESTER'" }
+  };
+  const FIELDS = 'ADDRESS_NUMBER,ADDRESS_NUMBER_SUFFIX,STREET_NAME,COMMUNITY_NAME,BUILDING_NAME';
+  let mem = null, idx = null;
+
+  /* ---- IndexedDB cache ---- */
+  const idbOpen = () => new Promise((res, rej) => {
+    const r = indexedDB.open('rn_geo_v1', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  async function idbGet(k){
+    const db = await idbOpen();
+    return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  }
+  async function idbPut(k, v){
+    const db = await idbOpen();
+    return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+  }
+
+  /* ---- download ---- */
+  async function getJson(params){
+    const url = BASE + '?' + new URLSearchParams(Object.assign({ f:'json' }, params)).toString();
+    let err;
+    for (let a = 0; a < 4; a++){
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (j.error) throw new Error(j.error.message || 'service error');
+        return j;
+      } catch(e){ err = e; await new Promise(r => setTimeout(r, 700 * (a + 1))); }
+    }
+    throw err;
+  }
+  async function download(scope, onProgress){
+    const where = SCOPES[scope].where;
+    const total = (await getJson({ where, returnCountOnly:'true' })).count || 0;
+    const PAGE = 2000, pages = Math.ceil(total / PAGE), out = new Array(pages);
+    let next = 0, done = 0;
+    async function worker(){
+      for (;;){
+        const p = next++; if (p >= pages) return;
+        const j = await getJson({ where, outFields:FIELDS, outSR:'4326', returnGeometry:'true', orderByFields:'OBJECTID',
+                                  resultOffset:String(p * PAGE), resultRecordCount:String(PAGE) });
+        out[p] = (j.features || []).map(f => {
+          const a = f.attributes, g = f.geometry; if (!g) return null;
+          return [a.ADDRESS_NUMBER == null ? null : +a.ADDRESS_NUMBER, a.ADDRESS_NUMBER_SUFFIX || '', a.STREET_NAME || '',
+                  a.COMMUNITY_NAME || '', +(+g.y).toFixed(6), +(+g.x).toFixed(6), a.BUILDING_NAME || ''];
+        }).filter(Boolean);
+        done += out[p].length;
+        if (onProgress) onProgress(Math.min(done, total), total);
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    const rows = [].concat(...out);
+    if (!rows.length) throw new Error('the address service returned no records');
+    mem = { scope, ts: Date.now(), rows };
+    build();
+    try { await idbPut('addr', mem); } catch(e){}      // cache is optional (private mode etc.)
+    return rows.length;
+  }
+  async function load(){
+    if (mem) return mem;
+    try { const v = await idbGet('addr'); if (v && v.rows && v.rows.length){ mem = v; build(); } } catch(e){}
+    return mem;
+  }
+  const covers = scope => !!mem && (mem.scope === scope || mem.scope === 'county');
+  const info = () => mem ? { scope: mem.scope, ts: mem.ts, count: mem.rows.length } : null;
+
+  /* ---- name normalisation ---- */
+  const ABBR = { ST:'STREET', STR:'STREET', RD:'ROAD', AVE:'AVENUE', AV:'AVENUE', DR:'DRIVE', LN:'LANE', CIR:'CIRCLE', CT:'COURT', HWY:'HIGHWAY',
+    PL:'PLACE', TER:'TERRACE', TERR:'TERRACE', BLVD:'BOULEVARD', PKWY:'PARKWAY', SQ:'SQUARE', TPKE:'TURNPIKE', EXT:'EXTENSION', TRL:'TRAIL',
+    WY:'WAY', CRES:'CRESCENT', XING:'CROSSING', HTS:'HEIGHTS', MT:'MOUNT', MTN:'MOUNTAIN', RTE:'ROUTE', CNTY:'COUNTY',
+    E:'EAST', W:'WEST', N:'NORTH', S:'SOUTH', NE:'NORTHEAST', NW:'NORTHWEST', SE:'SOUTHEAST', SW:'SOUTHWEST' };
+  const GENERIC = new Set(['STREET','ROAD','AVENUE','DRIVE','LANE','CIRCLE','COURT','HIGHWAY','PLACE','TERRACE','BOULEVARD','PARKWAY','SQUARE',
+    'TURNPIKE','EXTENSION','TRAIL','WAY','CRESCENT','CROSSING','EAST','WEST','NORTH','SOUTH','NORTHEAST','NORTHWEST','SOUTHEAST','SOUTHWEST']);
+  const tokensOf = s => String(s || '').toUpperCase().replace(/['\u2019]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(Boolean).map(t => ABBR[t] || t);
+  const looseKey = toks => { const f = toks.filter(t => !GENERIC.has(t)); return f.length ? f.join(' ') : ''; };
+  const SCH = { HS:'HIGH SCHOOL', MS:'MIDDLE SCHOOL', ES:'ELEMENTARY SCHOOL', ELEM:'ELEMENTARY', JR:'JUNIOR', SR:'SENIOR', REG:'REGIONAL', SCHL:'SCHOOL' };
+  const SKIP = new Set(['THE', 'OF', 'AT', 'AND', 'A', 'SCHOOL', 'START', 'DEST']);
+  const stem = t => (t.length > 4 && t.endsWith('S')) ? t.slice(0, -1) : t;
+  const schoolToks = s => new Set(String(s || '').toUpperCase().replace(/['\u2019]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(Boolean)
+    .flatMap(t => (SCH[t] || t).split(' ')).filter(t => !SKIP.has(t)).map(stem));
+
+  /* ---- index ---- */
+  function build(){
+    const streets = new Map(), loose = new Map(), blds = new Map();
+    for (const [num, , street, town, lat, lng, bname] of mem.rows){
+      const toks = tokensOf(street), key = toks.join(' ');
+      if (key){
+        let tm = streets.get(key);
+        if (!tm){
+          tm = new Map(); streets.set(key, tm);
+          const lk = looseKey(toks);
+          if (lk){ let s = loose.get(lk); if (!s){ s = new Set(); loose.set(lk, s); } s.add(key); }
+        }
+        let arr = tm.get(town); if (!arr){ arr = []; tm.set(town, arr); }
+        arr.push({ num, lat, lng });
+      }
+      if (bname){
+        const k = bname + '|' + town;
+        let b = blds.get(k); if (!b){ b = { name:bname, town, toks:schoolToks(bname), pts:[] }; blds.set(k, b); }
+        b.pts.push({ lat, lng });
+      }
+    }
+    idx = { streets, loose, blds: [...blds.values()] };
+  }
+
+  /* ---- geometry helpers ---- */
+  const metres = (a, b) => { const dy = (a.lat - b.lat) * 111320, dx = (a.lng - b.lng) * 111320 * Math.cos(a.lat * Math.PI / 180); return Math.hypot(dx, dy); };
+  const avg = pts => ({ lat: pts.reduce((n, p) => n + p.lat, 0) / pts.length, lng: pts.reduce((n, p) => n + p.lng, 0) / pts.length });
+  const QRANK = { school:0, address:0, interpolated:1, intersection:2, near:2, street:3 };
+
+  function findStreet(tokens){
+    for (let n = tokens.length; n >= 1; n--){
+      const key = tokens.slice(0, n).join(' ');
+      if (idx.streets.has(key)) return [key];
+      const lk = looseKey(tokens.slice(0, n));
+      const set = lk && idx.loose.get(lk);
+      if (set) return [...set];
+    }
+    return null;
+  }
+  function townsOf(keys){
+    const m = new Map();
+    keys.forEach(k => idx.streets.get(k).forEach((arr, town) => { m.set(town, (m.get(town) || []).concat(arr)); }));
+    return m;
+  }
+  function addrOptions(towns, num){
+    const opts = [];
+    for (const [town, arr] of towns){
+      const exact = arr.filter(p => p.num === num);
+      if (exact.length){ opts.push(Object.assign({ town, q:'address' }, avg(exact))); continue; }
+      const withNum = arr.filter(p => p.num != null);
+      if (!withNum.length){ opts.push(Object.assign({ town, q:'street' }, avg(arr))); continue; }
+      const par = withNum.filter(p => p.num % 2 === num % 2), pool = par.length ? par : withNum;
+      let lo = null, hi = null;
+      for (const p of pool){
+        if (p.num < num){ if (!lo || p.num > lo.num) lo = p; }
+        else if (p.num > num){ if (!hi || p.num < hi.num) hi = p; }
+      }
+      if (lo && hi && metres(lo, hi) < 1500){
+        const t = (num - lo.num) / (hi.num - lo.num);
+        opts.push({ town, q:'interpolated', lat: lo.lat + (hi.lat - lo.lat) * t, lng: lo.lng + (hi.lng - lo.lng) * t, detail:`between #${lo.num} and #${hi.num}` });
+      } else {
+        const p = (lo && hi) ? (num - lo.num <= hi.num - num ? lo : hi) : (lo || hi);
+        opts.push({ town, q:'near', lat:p.lat, lng:p.lng, detail:`nearest listed number is #${p.num}` });
+      }
+    }
+    return opts;                       // one option per town; the route's neighbouring stops decide when several towns share the street name
+  }
+  function interOptions(tA, tB){
+    const opts = [];
+    for (const [ta, A] of tA) for (const [tb, B] of tB){
+      let best = Infinity, bp = null;
+      for (const a of A) for (const b of B){ const d = metres(a, b); if (d < best){ best = d; bp = [a, b]; } }
+      if (best <= 700) opts.push({ town: ta, q:'intersection', lat:(bp[0].lat + bp[1].lat) / 2, lng:(bp[0].lng + bp[1].lng) / 2, detail:`corner estimated from nearby houses (${Math.round(best / 2)} m)` });
+    }
+    return opts;
+  }
+  function streetOptions(towns){
+    const opts = [];
+    for (const [town, arr] of towns){
+      const c = avg(arr);
+      let best = arr[0], bd = Infinity;
+      for (const p of arr){ const d = metres(p, c); if (d < bd){ bd = d; best = p; } }
+      opts.push({ town, q:'street', lat:best.lat, lng:best.lng, detail:'middle of the street only' });
+    }
+    return opts;
+  }
+  function buildingOptions(text){
+    const want = [...schoolToks(text)];
+    if (!want.length) return [];
+    const hits = idx.blds.filter(b => want.every(t => b.toks.has(t)));
+    if (!hits.length) return [];
+    const min = Math.min(...hits.map(b => b.toks.size));
+    return hits.filter(b => b.toks.size === min).map(b => Object.assign({ town:b.town, q:'school', detail:b.name }, avg(b.pts)));
+  }
+  function combine(lists){
+    // several addresses in one stop ("295/297/299 E COUNTY RD"): average per town, keep the worst quality
+    if (lists.length === 1) return lists[0];
+    const byTown = new Map();
+    lists.forEach(l => l.forEach(o => { const a = byTown.get(o.town) || []; a.push(o); byTown.set(o.town, a); }));
+    const out = [];
+    for (const [town, os] of byTown){
+      if (os.length < lists.length) continue;
+      const c = avg(os), spread = Math.max(...os.map(o => metres(o, c)));
+      const base = spread > 400 ? os[0] : c;
+      out.push({ town, lat:base.lat, lng:base.lng, q: os.reduce((w, o) => QRANK[o.q] > QRANK[w] ? o.q : w, 'address'), detail: spread > 400 ? 'addresses far apart, used the first' : os[0].detail });
+    }
+    return out.length ? out : lists[0];
+  }
+  function strip(t){ return t.replace(/(\d+)\s*-\s*(\d+)/g, '$1').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+  function optionsFor(title){
+    const t = strip(String(title || '').toUpperCase().replace(/^START\s*[\u00B7.:\-]*\s*/, ''));
+    if (!t) return [];
+    if (/[@&]/.test(t)){
+      const parts = t.split(/\s*[@&]\s*/).filter(Boolean).map(p => p.replace(/^\d+\s+/, ''));
+      const fa = findStreet(tokensOf(parts[0])), fb = parts[1] ? findStreet(tokensOf(parts[1])) : null;
+      if (fa && fb && fa.join() !== fb.join()){
+        const o = interOptions(townsOf(fa), townsOf(fb));
+        if (o.length) return o;
+      }
+      if (fa || fb) return streetOptions(townsOf(fa || fb));
+    }
+    const segs = t.split('/').map(s => s.trim()).filter(Boolean);
+    const lists = []; let pend = [];
+    for (const s of segs){
+      const m = s.match(/^(\d+)([A-Z])?\s+(.*)$/) || s.match(/^(\d+)()()$/);
+      if (!m){ continue; }
+      const num = +m[1];
+      if (!m[3]){ pend.push(num); continue; }
+      const fs = findStreet(tokensOf(m[3]));
+      if (fs){ const towns = townsOf(fs); [...pend, num].forEach(n => lists.push(addrOptions(towns, n))); }
+      pend = [];
+    }
+    const good = lists.filter(l => l.length);
+    if (good.length) return combine(good);
+    const b = buildingOptions(t);
+    if (b.length) return b;
+    const fs = findStreet(tokensOf(t.replace(/^\d+\s+/, '')));        // no usable number: place it on the street itself
+    return fs ? streetOptions(townsOf(fs)) : [];
+  }
+
+  /* ---- public: geocode a list of stop titles (same order) ---- */
+  function geocode(titles){
+    if (!idx) throw new Error('address data not loaded');
+    const opts = titles.map(optionsFor);
+    const res = opts.map(o => (o.length === 1 ? o[0] : null));
+    opts.forEach((o, i) => {                                  // ambiguous town: pick the option nearest a neighbouring stop on the route
+      if (o.length < 2) return;
+      let ref = null;
+      for (let d = 1; d < titles.length && !ref; d++){ ref = res[i - d] || res[i + d] || null; }
+      if (!ref){ ref = res.find(Boolean) || null; }
+      res[i] = ref ? o.reduce((b, x) => (metres(x, ref) < metres(b, ref) ? x : b), o[0]) : o[0];
+      if (res[i] && o.length > 1) res[i] = Object.assign({}, res[i], { ambiguous:true });
+    });
+    return res;
+  }
+  return { SCOPES, load, download, covers, info, geocode, _optionsFor: t => optionsFor(t) };
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   CONFIG
+   ========================================================= */
+const GEOFENCE_M = 40;       // auto-advance radius
+const APPROACH_M = 200;      // "stop ahead" voice cue radius
+const REVEAL_MS  = 10000;    // how long names stay visible
+const PIN        = '1234';   // demo PIN (client-side only, not real security)
+const SIM_SPEED  = 60;       // meters/second in Simulate Drive (fast for desk testing)
+const LS_KEY     = 'rn_stop_idx_v1';
+
+const LABELS = { driveway:'DRIVEWAY', medical:'MEDICAL', student:'STUDENT', info:'NOTE' };
+const NOTE_TYPES = Object.keys(LABELS);
+const ROUTE_KEY = 'rn_saved_route_v1';     // legacy single-route key, only read once to migrate
+const ROUTES_KEY = 'rn_saved_routes_v1';   // { activeId, routes:[{ id, name, savedAt, route }] }
+const POS_KEY    = 'rn_stop_pos_v1';       // { routeId: current stop index }, so AM and PM each remember their place
+
+// Active route. Starts empty; filled from localStorage or via Admin (gear) import.
+const EMPTY_ROUTE = { name:'', stops:[] };
+let ROUTE = EMPTY_ROUTE;
+let stops = EMPTY_ROUTE.stops;
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let idx = 0;                 // restored from localStorage in init (after the route is loaded)
+let pos = null;              // last known driver position {lat,lng,acc}
+let voiceOn = false;
+let follow = true;
+let gpsWatch = null, gpsState = 'off', gpsAcc = null;
+let simWait = 0;
+const SIM_NOGEO_MS = 1200;   // desk-test pause per stop when stops have no coordinates
+let sim = null, simTimer = null;
+let locked = false;          // true during the "arrived" dwell
+let inside = 0;              // consecutive fixes inside geofence
+let approachedIdx = -1;
+let revealUntil = 0, revealTimer = null;
+let lastDist = null, lastFit = 0, wakeLock = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initials = n => n.split(/\s+/).map(w => w[0].toUpperCase() + '.').join('');
+const isRevealed = () => Date.now() < revealUntil;
+
+function haversine(a, b){
+  const R = 6371000, rad = Math.PI/180;
+  const dLat = (b.lat - a.lat)*rad, dLng = (b.lng - a.lng)*rad;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function fmtDist(m){
+  const ft = m*3.28084;
+  if (ft < 1000) return { v: Math.max(0, Math.round(ft / (ft < 100 ? 5 : 10)) * (ft < 100 ? 5 : 10)), u:'ft' };
+  return { v:(m/1609.344).toFixed(1), u:'mi' };
+}
+// Counts per stop. The sheet prints one count per row ("expected") and lists students under it. OCR can
+// misread a count ("11" read as "1") or drop a student row, so the larger of the two is used.
+function pickCount(s){
+  if (s.kind === 'drop') return s.riders.length;
+  if (s.kind === 'both') return Math.max(s.riders.length, 0);
+  return Math.max(s.riders.length, s.expected != null ? s.expected : 0);
+}
+function dropCount(s){
+  if (s.kind === 'drop') return s.dropoffs.length || (s.expected != null ? s.expected : 0);
+  if (s.kind === 'both') return s.dropoffs.length;
+  return 0;
+}
+const totalPickups = () => stops.reduce((n, s) => n + pickCount(s), 0);
+function ridersAboardBefore(i){
+  let n = 0;
+  for (let j = 0; j < i; j++) n = Math.max(0, n + pickCount(stops[j]) - dropCount(stops[j]));
+  return n;
+}
+
+/* =========================================================
+   MAP
+   ========================================================= */
+const hasPt = s => !!s && Number.isFinite(s.lat) && Number.isFinite(s.lng);
+const ptsOf = list => list.filter(hasPt).map(s => [s.lat, s.lng]);
+
+const map = L.map('map', { zoomControl:true, attributionControl:true }).setView([42.36, -71.9], 11);
+// Esri World Street Map (note the {z}/{y}/{x} order). It is a light basemap, so the
+// .leaflet-tile-pane CSS filter below inverts it into a dark look; delete that rule for the original colors.
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+  attribution:'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, OpenStreetMap contributors',
+  maxZoom:19
+}).addTo(map);
+
+const lineAll  = L.polyline([], { color:'#4b5563', weight:4, dashArray:'6 8' }).addTo(map);
+const lineLeft = L.polyline([], { color:'#38bdf8', weight:5, opacity:.9 }).addTo(map);
+const fence    = L.circle([0, 0], { radius:GEOFENCE_M, color:'#fbbf24', weight:2, fillColor:'#fbbf24', fillOpacity:.14, opacity:0 }).addTo(map);
+let markers    = [];
+const drvMark  = L.marker([0, 0], {
+  icon:L.divIcon({ className:'', html:'<div class="drv"></div>', iconSize:[20,20], iconAnchor:[10,10] }),
+  zIndexOffset:3000, interactive:false
+});
+
+function pinIcon(i){
+  const cls = i < idx ? 'done' : i === idx ? 'cur' : '';
+  const sz = i === idx ? 38 : 32;
+  return L.divIcon({ className:'', html:`<div class="pin ${cls}">${i+1}</div>`, iconSize:[sz,sz], iconAnchor:[sz/2,sz/2] });
+}
+function buildMapLayers(){
+  markers.forEach(m => m && map.removeLayer(m));
+  markers = stops.map((s, i) => hasPt(s)
+    ? L.marker([s.lat, s.lng], { icon:pinIcon(i) }).addTo(map).on('click', () => map.setView([s.lat, s.lng], 17))
+    : null);
+  lineAll.setLatLngs(ptsOf(stops));
+}
+function refreshMap(){
+  markers.forEach((m, i) => { if (m){ m.setIcon(pinIcon(i)); m.setZIndexOffset(i === idx ? 1000 : 0); } });
+  lineLeft.setLatLngs(ptsOf(stops.slice(Math.min(idx, stops.length-1))));
+  if (idx < stops.length && hasPt(stops[idx])){ fence.setLatLng([stops[idx].lat, stops[idx].lng]); fence.setStyle({ opacity:1, fillOpacity:.14 }); }
+  else fence.setStyle({ opacity:0, fillOpacity:0 });
+}
+function fit(force){
+  if (!force && !follow) return;
+  const now = Date.now();
+  if (!force && now - lastFit < 1200) return;
+  lastFit = now;
+  const cur = idx < stops.length ? stops[idx] : null;
+  let pts;
+  if (idx >= stops.length) pts = ptsOf(stops);
+  else if (pos && hasPt(cur)) pts = [[pos.lat, pos.lng], [cur.lat, cur.lng]];
+  else if (idx === 0 || !hasPt(cur)) pts = ptsOf(stops);
+  else pts = ptsOf([stops[idx-1], cur]);
+  if (!pts.length) return;
+  map.fitBounds(L.latLngBounds(pts), { padding:[50,50], maxZoom:17, animate:!!force });
+}
+map.on('dragstart', () => { follow = false; $('recenter').style.display = 'block'; });
+$('recenter').onclick = () => { follow = true; $('recenter').style.display = 'none'; fit(true); };
+window.addEventListener('resize', () => map.invalidateSize());
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function renderHeader(){
+  const n = stops.length;
+  $('rname').textContent = n ? ROUTE.name : 'No route loaded';
+  $('progTxt').textContent = !n ? 'NO ROUTE' : idx >= n ? 'COMPLETE' : `STOP ${idx+1} / ${n}`;
+  $('progBar').style.width = (n ? Math.min(idx, n) / n * 100 : 0) + '%';
+  $('backBtn').disabled = idx === 0;
+  $('nextBtn').disabled = idx >= n;
+  $('nextBtn').innerHTML = idx === n-1 ? 'FINISH &#9654;' : 'NEXT STOP &#9654;';
+}
+
+function ridersHtml(i){
+  const s = stops[i], rev = isRevealed();
+  let first = true;
+  const box = (list, label) => {
+    if (!list.length) return '';
+    const chips = list.map(n => `<span class="chip">${esc(rev ? n : initials(n))}</span>`).join('');
+    const bar = first ? '<div class="rbar"><i id="rbarFill"></i></div>' : ''; first = false;
+    return `<div class="riders ${rev ? 'revealed' : ''}">
+      <div class="lbl"><span>${rev ? '&#128275;' : '&#128274;'} ${label}${rev ? '' : ' (masked)'}</span><span>${list.length} named</span></div>
+      <div class="chips">${chips}</div>${bar}</div>`;
+  };
+  let html = box(s.riders, 'Pickups') + box(s.dropoffs, 'Drop-offs');
+  if (!html && dropCount(s)) html = `<div class="riders"><div class="lbl"><span>Drop-off names not listed on the sheet</span></div></div>`;
+  return `<div id="ridersBox">${html}</div>`;
+}
+
+function renderCard(){
+  const el = $('card');
+  if (!stops.length){
+    el.innerHTML = `<div class="complete"><div class="check" style="color:var(--mut)">&#9881;</div><h2>NO ROUTE LOADED</h2>
+      <p>Tap the gear to import a route sheet (PDF, photo, or pasted text).</p>
+      <button class="btn big" id="emptyAdminBtn">OPEN ADMIN</button></div>`;
+    $('emptyAdminBtn').onclick = openAdmin;
+    return;
+  }
+  if (idx >= stops.length){
+    el.innerHTML = `<div class="complete"><div class="check">&#10003;</div><h2>ROUTE COMPLETE</h2>
+      <p>${stops.length} stops &middot; ${totalPickups()} pickups</p>
+      <button class="btn big" id="restartBtn">RESTART ROUTE</button></div>`;
+    $('restartBtn').onclick = resetRoute;
+    return;
+  }
+  const s = stops[idx];
+  const showPick = s.kind !== 'drop', showDrop = s.kind !== 'pickup';
+  const aboard = ridersAboardBefore(idx);
+  const banners = s.notes.map(n => `<div class="banner ${n.t}"><span class="tag">${LABELS[n.t]}</span><span class="txt">${esc(n.text)}</span></div>`).join('');
+  el.innerHTML = `
+    <div class="kicker">Stop ${idx+1} &middot; ${esc(s.time)}${new Set(stops.map(x => x.routeId).filter(Boolean)).size > 1 ? ' &middot; ' + esc(s.routeId) : ''}</div>
+    <div class="title">${esc(s.title)}</div>
+    <div class="town">${esc(s.town)}</div>
+    <div class="stats ${showPick && showDrop ? 'three' : ''}">
+      <div class="stat" id="distStat"><div class="lbl">Distance</div>
+        <div class="big"><span id="distV">--</span><small id="distU"></small></div>
+        <div class="subtxt" id="distSub"></div></div>
+      ${showPick ? `<div class="stat pick"><div class="lbl">Pickups</div>
+        <div class="big">${pickCount(s)}</div>
+        <div class="subtxt">${aboard} aboard now</div></div>` : ''}
+      ${showDrop ? `<div class="stat drop"><div class="lbl">Drop-offs</div>
+        <div class="big">${dropCount(s)}</div>
+        <div class="subtxt">${showPick ? 'getting off' : aboard + ' aboard now'}</div></div>` : ''}
+    </div>
+    ${banners}
+    ${ridersHtml(idx)}`;
+  updateDist(lastDist);
+  updateRevealUi();
+}
+
+function updateDist(d){
+  lastDist = d;
+  const v = $('distV'); if (!v) return;
+  const stat = $('distStat'), sub = $('distSub');
+  if (d == null){
+    v.textContent = '--'; $('distU').textContent = '';
+    sub.textContent = (idx < stops.length && !hasPt(stops[idx])) ? 'No map point \u00B7 use NEXT' : 'Start GPS or Simulate Drive';
+    stat.classList.remove('near'); return;
+  }
+  const f = fmtDist(d);
+  v.textContent = f.v; $('distU').textContent = f.u;
+  const inFence = d <= GEOFENCE_M;
+  stat.classList.toggle('near', d <= APPROACH_M);
+  sub.textContent = inFence ? 'AT STOP' : (d <= APPROACH_M ? 'Approaching' : 'Auto-advance at ' + Math.round(GEOFENCE_M*3.28) + ' ft');
+}
+
+function renderAll(){
+  renderHeader(); renderCard(); refreshMap();
+  if ($('sheet').classList.contains('show')) renderSheet();
+}
+
+/* =========================================================
+   STOP NAVIGATION
+   ========================================================= */
+function go(i, opts){
+  opts = opts || {};
+  const prev = idx;
+  idx = Math.max(0, Math.min(stops.length, i));
+  savePos();
+  inside = 0; approachedIdx = -1; lastDist = null;
+  revealUntil = 0;                       // names always re-mask on a stop change
+  if (pos && idx < stops.length && hasPt(stops[idx])) lastDist = haversine(pos, stops[idx]);
+  renderAll();
+  follow = true; $('recenter').style.display = 'none';
+  fit(true);
+  if (opts.announce) announceStop(prev);
+  if (idx >= stops.length){ stopSim(); }
+}
+function resetRoute(){
+  stopSim(); locked = false; $('flash').classList.remove('show');
+  closeSheet(); go(0);
+}
+$('nextBtn').onclick = () => { if (idx < stops.length) go(idx + 1, { announce:true }); };
+$('backBtn').onclick = () => { if (idx > 0) go(idx - 1, { announce:true }); };
+
+/* =========================================================
+   POSITION / GEOFENCE
+   ========================================================= */
+function onPosition(lat, lng, acc, src){
+  if (sim && src !== 'sim') return;      // sim overrides real GPS while running
+  pos = { lat, lng, acc };
+  if (!drvMark._map) drvMark.addTo(map);
+  drvMark.setLatLng([lat, lng]);
+  if (idx >= stops.length) return;
+  if (!hasPt(stops[idx])){ updateDist(null); return; }   // no coordinates: manual NEXT only
+  const d = haversine(pos, stops[idx]);
+  updateDist(d);
+  fit(false);
+  if (locked) return;
+  if (d <= APPROACH_M && approachedIdx !== idx){
+    approachedIdx = idx;
+    speak(`Stop ${idx+1} ahead in ${spokenDist(d)}.`);
+  }
+  const goodFix = acc == null || acc <= GEOFENCE_M * 2;     // ignore sloppy GPS fixes
+  if (d <= GEOFENCE_M && goodFix){
+    inside++;
+    if (inside >= (src === 'sim' ? 1 : 2)) arrive();         // 2 consecutive fixes for real GPS
+  } else inside = 0;
+}
+
+function arrive(){
+  locked = true; inside = 0;
+  const at = idx;
+  $('flashSub').textContent = `Stop ${at + 1} complete`;
+  $('flash').classList.add('show');
+  setTimeout(() => {
+    $('flash').classList.remove('show');
+    locked = false;
+    if (idx === at) go(at + 1, { announce:true });   // skip if driver already advanced manually
+  }, 1500);
+}
+
+/* ---- real GPS ---- */
+function setGpsUi(){
+  const pill = $('gpsPill'), btn = $('gpsBtn');
+  pill.className = 'mt';
+  let txt = 'GPS OFF';
+  if (sim){ txt = 'SIMULATING'; pill.classList.add('sim'); }
+  else if (gpsState === 'searching') txt = 'GPS SEARCHING\u2026';
+  else if (gpsState === 'ok'){ txt = 'GPS \u00B1' + Math.round(gpsAcc) + ' m'; pill.classList.add('ok'); }
+  else if (gpsState === 'denied'){ txt = 'GPS DENIED'; pill.classList.add('bad'); }
+  else if (gpsState === 'error'){ txt = 'GPS ERROR'; pill.classList.add('bad'); }
+  pill.textContent = txt;
+  const on = gpsWatch != null;
+  btn.textContent = on ? 'GPS ON' : 'GPS OFF';
+  btn.classList.toggle('on', on && gpsState === 'ok');
+  btn.classList.toggle('warn', on && gpsState !== 'ok');
+}
+function startGps(){
+  if (!('geolocation' in navigator) || !window.isSecureContext){
+    gpsState = 'error'; setGpsUi();
+    toast('GPS needs a secure page. Open this app from http://localhost or an https address, not a file or a plain http network address.');
+    return;
+  }
+  gpsState = 'searching';
+  if (stops.length && !stops.some(hasPt)) toast('GPS is on, but no stop has map coordinates yet, so it cannot auto-advance. Use NEXT, or add lat/lng to the stops.');
+  gpsWatch = navigator.geolocation.watchPosition(p => {
+    gpsState = 'ok'; gpsAcc = p.coords.accuracy; setGpsUi();
+    onPosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy, 'gps');
+  }, err => {
+    gpsState = err.code === 1 ? 'denied' : 'error';
+    if (err.code === 1){
+      navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null;
+      toast('Location permission was denied. Allow location for this site in the browser address-bar settings, then tap GPS again.');
+    } else if (err.code === 2){
+      toast('No location available. This computer has no GPS; turn on Windows Location (Settings > Privacy > Location) or use a phone. Simulate Drive works without GPS.');
+    } else {
+      toast('Still waiting for a GPS fix (timed out). Move outdoors or check device location is on.');
+    }
+    setGpsUi();
+  }, { enableHighAccuracy:true, maximumAge:1000, timeout:20000 });
+  setGpsUi(); keepAwake();
+}
+function stopGps(){
+  if (gpsWatch != null) navigator.geolocation.clearWatch(gpsWatch);
+  gpsWatch = null; gpsState = 'off'; setGpsUi(); releaseAwake();
+}
+$('gpsBtn').onclick = () => gpsWatch == null ? startGps() : stopGps();
+
+/* ---- simulated drive ---- */
+function startSim(){
+  if (idx >= stops.length) return;
+  const t = stops[idx];
+  let from = null;
+  for (let k = idx - 1; k >= 0; k--) if (hasPt(stops[k])){ from = stops[k]; break; }
+  // start from the nearest earlier stop with a point, or ~500 m west of the target; with no coordinates at all
+  // the sim just steps through the stops on a timer ("desk test")
+  sim = hasPt(t) ? (from ? { lat:from.lat, lng:from.lng } : { lat:t.lat, lng:t.lng - 0.006 }) : { lat:0, lng:0 };
+  simWait = 0;
+  locked = false; inside = 0;
+  if (!stops.some(hasPt)) toast('Simulating without map coordinates: stepping through every stop, about 3 seconds each.');
+  $('simBtn').innerHTML = '&#9632; STOP SIMULATION';
+  $('simBtn').classList.add('warn');
+  setGpsUi(); keepAwake();
+  if (hasPt(t)) onPosition(sim.lat, sim.lng, 5, 'sim');
+  simTimer = setInterval(simTick, 100);
+  speak('Simulated drive started.');
+}
+function simTick(){
+  if (locked || idx >= stops.length) return;
+  if (!hasPt(stops[idx])){                                             // no coordinates: "arrive" after a short pause
+    simWait += 100;
+    if (simWait >= SIM_NOGEO_MS){ simWait = 0; arrive(); }
+    return;
+  }
+  simWait = 0;
+  if (sim.lat === 0 && sim.lng === 0){ sim.lat = stops[idx].lat; sim.lng = stops[idx].lng - 0.006; }   // placeholder position
+  const t = stops[idx], d = haversine(sim, t), step = SIM_SPEED * 0.1;
+  if (d <= step){ sim.lat = t.lat; sim.lng = t.lng; }
+  else { const f = step / d; sim.lat += (t.lat - sim.lat) * f; sim.lng += (t.lng - sim.lng) * f; }
+  onPosition(sim.lat, sim.lng, 5, 'sim');
+}
+function stopSim(){
+  if (simTimer) clearInterval(simTimer);
+  simTimer = null; sim = null;
+  $('simBtn').innerHTML = '&#9654; SIMULATE DRIVE';
+  $('simBtn').classList.remove('warn');
+  setGpsUi(); releaseAwake();
+}
+$('simBtn').onclick = () => sim ? stopSim() : startSim();
+
+/* ---- keep screen awake while driving ---- */
+async function keepAwake(){
+  try { if ('wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
+}
+function releaseAwake(){
+  if (gpsWatch == null && !sim && wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (gpsWatch != null || sim)){ wakeLock = null; keepAwake(); }
+});
+
+/* =========================================================
+   VOICE
+   ========================================================= */
+const hasVoice = 'speechSynthesis' in window;
+function speak(text){
+  if (!voiceOn || !hasVoice) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 1.0;
+  speechSynthesis.speak(u);
+}
+function spokenText(s){
+  return s.replace(/\bSt\b/g,'Street').replace(/\bRd\b/g,'Road').replace(/\bAve\b/g,'Avenue')
+          .replace(/\bRte\b/g,'Route').replace(/&/g,'and').replace(/\//g,' ');
+}
+function spokenDist(m){
+  const ft = m*3.28084;
+  return ft < 1000 ? Math.max(50, Math.round(ft/50)*50) + ' feet' : (m/1609.344).toFixed(1) + ' miles';
+}
+function announceStop(prev){
+  if (!voiceOn) return;
+  if (idx >= stops.length){ speak('Route complete. All stops finished.'); return; }
+  const s = stops[idx];
+  let t = (idx > prev ? `Stop ${prev+1} complete. ` : '') + `Next, stop ${idx+1}. ${spokenText(s.title)}, ${spokenText(s.town)}. `;
+  const pc = pickCount(s), dc = dropCount(s);
+  if (pc) t += `${pc} ${pc === 1 ? 'pickup' : 'pickups'}. `;
+  if (dc) t += `${dc} ${dc === 1 ? 'drop off' : 'drop offs'}. `;
+  t += s.notes.map(n => `${LABELS[n.t].toLowerCase()} note. ${spokenText(n.text)}`).join(' ');
+  speak(t);
+}
+function setVoiceUi(){
+  const b = $('voiceBtn');
+  b.textContent = voiceOn ? 'VOICE ON' : 'VOICE OFF';
+  b.classList.toggle('on', voiceOn);
+}
+$('voiceBtn').onclick = () => {
+  if (!hasVoice){ $('voiceBtn').textContent = 'NO VOICE'; $('voiceBtn').disabled = true; return; }
+  voiceOn = !voiceOn; setVoiceUi();
+  if (voiceOn) speak('Voice cues on.'); else speechSynthesis.cancel();
+};
+
+/* =========================================================
+   PIN / NAME REVEAL
+   ========================================================= */
+let pinBuf = '';
+(function buildPad(){
+  const pad = $('pad');
+  ['1','2','3','4','5','6','7','8','9','CANCEL','0','\u232B'].forEach(k => {
+    const b = document.createElement('button');
+    b.textContent = k;
+    if (k === 'CANCEL' || k === '\u232B') b.className = 'f';
+    b.onclick = () => pinKey(k);
+    pad.appendChild(b);
+  });
+})();
+function openPin(){ pinBuf = ''; drawDots(); $('pinOv').classList.add('show'); }
+function closePin(){ $('pinOv').classList.remove('show'); pinBuf = ''; }
+function drawDots(){ [...$('dots').children].forEach((d, i) => d.classList.toggle('f', i < pinBuf.length)); }
+function pinKey(k){
+  if (k === 'CANCEL') return closePin();
+  if (k === '\u232B') pinBuf = pinBuf.slice(0, -1);
+  else if (pinBuf.length < 4) pinBuf += k;
+  drawDots();
+  if (pinBuf.length === 4){
+    if (pinBuf === PIN){ closePin(); reveal(); }
+    else {
+      const d = $('dots'); d.classList.add('shake');
+      setTimeout(() => { d.classList.remove('shake'); pinBuf = ''; drawDots(); }, 400);
+    }
+  }
+}
+document.addEventListener('keydown', e => {
+  if (!$('pinOv').classList.contains('show')) return;
+  if (/^\d$/.test(e.key)) pinKey(e.key);
+  else if (e.key === 'Backspace') pinKey('\u232B');
+  else if (e.key === 'Escape') closePin();
+});
+function reveal(){
+  revealUntil = Date.now() + REVEAL_MS;
+  clearInterval(revealTimer);
+  revealTimer = setInterval(tickReveal, 150);
+  refreshRiders();
+}
+function hideNames(){
+  revealUntil = 0; clearInterval(revealTimer); revealTimer = null;
+  refreshRiders();
+}
+function tickReveal(){
+  if (!isRevealed()) return hideNames();
+  updateRevealUi();
+}
+function refreshRiders(){
+  const box = $('ridersBox');
+  if (box && idx < stops.length) box.outerHTML = ridersHtml(idx);
+  updateRevealUi();
+  if ($('sheet').classList.contains('show')) renderSheet();
+}
+function updateRevealUi(){
+  const btn = $('pinBtn');
+  if (isRevealed()){
+    const left = revealUntil - Date.now();
+    btn.innerHTML = `&#128275; HIDE ${Math.ceil(left/1000)}s`;
+    btn.classList.add('on');
+    const f = $('rbarFill'); if (f) f.style.width = (left / REVEAL_MS * 100) + '%';
+  } else {
+    btn.innerHTML = '&#128274; NAMES';
+    btn.classList.remove('on');
+  }
+}
+$('pinBtn').onclick = () => isRevealed() ? hideNames() : openPin();
+
+/* =========================================================
+   ROUTE SHEET
+   ========================================================= */
+function renderSheet(){
+  const rev = isRevealed();
+  $('sheetTitle').textContent = `Route Sheet \u00B7 ${stops.length} stops \u00B7 ${totalPickups()} pickups`;
+  $('sheetList').innerHTML = stops.map((s, i) => {
+    const cls = i < idx ? 'done' : i === idx ? 'cur' : '';
+    const nm = l => l.map(n => rev ? n : initials(n)).join(', ');
+    const pc = pickCount(s), dc = dropCount(s), bits = [];
+    if (s.kind !== 'drop') bits.push(`${pc} pickup${pc === 1 ? '' : 's'}` + (s.riders.length ? ': ' + nm(s.riders) : ''));
+    if (s.kind !== 'pickup') bits.push(`${dc} drop-off${dc === 1 ? '' : 's'}` + (s.dropoffs.length ? ': ' + nm(s.dropoffs) : ''));
+    const names = bits.join('  \u00B7  ');
+    const notes = s.notes.map(n => `<div class="n ${n.t}">${LABELS[n.t]}: ${esc(n.text)}</div>`).join('');
+    return `<div class="srow ${cls}" data-i="${i}"><div class="num">${i < idx ? '&#10003;' : i+1}</div>
+      <div class="sinfo"><div class="t">${esc(s.title)}</div>
+      <div class="m">${esc(s.town)} &middot; ${esc(s.time)}</div>
+      <div class="m">${esc(names)}</div>${notes}</div></div>`;
+  }).join('');
+  if (!stops.length) $('sheetList').innerHTML = '<p class="hint" style="font-size:16px">No route loaded. Use the gear to import one.</p>';
+  [...$('sheetList').children].forEach(el => el.onclick = () => { closeSheet(); go(+el.dataset.i, { announce:true }); });
+}
+function openSheet(){ renderSheet(); $('sheet').classList.add('show'); }
+function closeSheet(){ $('sheet').classList.remove('show'); }
+$('sheetBtn').onclick = openSheet;
+$('sheetClose').onclick = closeSheet;
+$('resetBtn').onclick = resetRoute;
+
+/* =========================================================
+   ROUTE LOADING / SAVING (localStorage)
+   ========================================================= */
+const finNum = v => { const n = typeof v === 'number' ? v : parseFloat(v); return Number.isFinite(n) ? n : null; };
+
+function sanitizeStop(s){
+  s = s || {};
+  let lat = finNum(s.lat), lng = finNum(s.lng);
+  if (lat == null || lng == null || Math.abs(lat) > 90 || Math.abs(lng) > 180){ lat = null; lng = null; }
+  const exp = finNum(s.expected);
+  return {
+    title: String(s.title || '').trim(), town: String(s.town || '').trim(), time: String(s.time || '').trim(),
+    kind: s.kind === 'drop' ? 'drop' : s.kind === 'both' ? 'both' : 'pickup', lat, lng,
+    dropoffs: (Array.isArray(s.dropoffs) ? s.dropoffs : []).map(x => String(x).trim()).filter(Boolean),
+    routeId: String(s.routeId || '').trim(), stopType: ['START', 'STOP', 'DEST'].includes(s.stopType) ? s.stopType : '',
+    expected: exp != null && exp >= 0 ? Math.round(exp) : null,
+    riders: (Array.isArray(s.riders) ? s.riders : []).map(x => String(x).trim()).filter(Boolean),
+    notes: (Array.isArray(s.notes) ? s.notes : [])
+      .map(n => ({ t: NOTE_TYPES.includes(n && n.t) ? n.t : 'info', text: String((n && n.text) || '').trim() }))
+      .filter(n => n.text)
+  };
+}
+function sanitizeRoute(r){
+  if (!r || !Array.isArray(r.stops) || !r.stops.length) return null;
+  return { name: String(r.name || '').trim() || 'Imported route', meta: sanitizeMeta(r.meta),
+           routes: (Array.isArray(r.routes) ? r.routes : []).map(sanitizeMeta), stops: r.stops.map(sanitizeStop) };
+}
+// Route header info pulled from the sheet's header lines (never from stop rows).
+function sanitizeMeta(m){
+  m = m || {};
+  const s = v => String(v == null ? '' : v).trim(), n = v => { const x = finNum(v); return x == null ? null : x; };
+  return { routeId:s(m.routeId), name:s(m.name), bus:s(m.bus), startTime:s(m.startTime), endTime:s(m.endTime),
+           totalRiders:n(m.totalRiders), maxLoad:n(m.maxLoad), anchor:s(m.anchor) };
+}
+function metaSummary(m){
+  const bits = [];
+  if (m.routeId) bits.push('Route ' + m.routeId);
+  if (m.bus) bits.push('Bus ' + m.bus);
+  if (m.startTime || m.endTime) bits.push((m.startTime || '?') + ' \u2192 ' + (m.endTime || '?'));
+  if (m.totalRiders != null) bits.push(m.totalRiders + ' riders');
+  return bits.join(' \u00B7 ');
+}
+/* ---- saved routes: AM and PM (and any others) are kept side by side ---- */
+const routeId = name => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+let store = { activeId:'', routes:[] };           // routes: [{ id, name, savedAt, route }]
+function persistStore(){
+  try { localStorage.setItem(ROUTES_KEY, JSON.stringify({ activeId:store.activeId, routes:store.routes })); return true; }
+  catch(e){ return false; }
+}
+function loadStore(){
+  try {
+    const raw = localStorage.getItem(ROUTES_KEY);
+    if (raw){
+      const j = JSON.parse(raw);
+      const routes = (Array.isArray(j.routes) ? j.routes : []).map(e => {
+        const r = sanitizeRoute(e && e.route);
+        return r ? { id:routeId(r.name), name:r.name, savedAt:+e.savedAt || 0, route:r } : null;
+      }).filter(Boolean);
+      store = { activeId: routes.some(e => e.id === j.activeId) ? j.activeId : (routes[0] ? routes[0].id : ''), routes };
+      return;
+    }
+    const old = localStorage.getItem(ROUTE_KEY);                // one-time migration from the single-route version
+    const r = old ? sanitizeRoute(JSON.parse(old)) : null;
+    if (r){
+      const id = routeId(r.name);
+      store = { activeId:id, routes:[{ id, name:r.name, savedAt:Date.now(), route:r }] };
+      localStorage.setItem(POS_KEY, JSON.stringify({ [id]: parseInt(localStorage.getItem(LS_KEY) || '0', 10) || 0 }));
+      persistStore();
+    }
+  } catch(e){}
+}
+const readPos = () => { try { return JSON.parse(localStorage.getItem(POS_KEY)) || {}; } catch(e){ return {}; } };
+function savePos(){
+  if (!store.activeId) return;
+  try { const p = readPos(); p[store.activeId] = idx; localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch(e){}
+}
+function activateRoute(id){
+  const e = store.routes.find(x => x.id === id);
+  store.activeId = e ? id : '';
+  persistStore();
+  applyRoute(e ? e.route : { name:'', stops:[] });
+  go(e ? Math.min(readPos()[id] || 0, e.route.stops.length) : 0);
+  closeSheet(); renderRouteBar(); renderSavedList(); updateRouteBadge();
+}
+const routeLabel = e => /\bPM\b/i.test(e.name) ? 'PM' : 'AM';
+function renderRouteBar(){
+  const bar = $('routeBar');
+  const list = store.routes.slice().sort((a, b) => (routeLabel(a) === routeLabel(b) ? 0 : routeLabel(a) === 'AM' ? -1 : 1));
+  bar.style.display = list.length >= 2 ? 'grid' : 'none';
+  const cnt = {}; list.forEach(e => { cnt[routeLabel(e)] = (cnt[routeLabel(e)] || 0) + 1; });
+  bar.innerHTML = list.map(e => `<button data-id="${esc(e.id)}" class="${e.id === store.activeId ? 'on' : ''}">${esc(cnt[routeLabel(e)] > 1 ? e.name.slice(0, 18) : routeLabel(e))}</button>`).join('');
+}
+$('routeBar').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-id]');
+  if (!b || b.dataset.id === store.activeId) return;
+  draft = null;                                   // the Admin table should show the route you just switched to
+  activateRoute(b.dataset.id);
+});
+function renderSavedList(){
+  const el = $('savedList');
+  if (!store.routes.length){
+    el.innerHTML = '<div class="hint" style="margin:0 0 6px">No saved routes yet. Import a sheet below, check it, then press SAVE &amp; USE ROUTE. Save an AM route and a PM route and they both stay.</div>';
+    return;
+  }
+  el.innerHTML = store.routes.map(e => `<div class="sroute${e.id === store.activeId ? ' act' : ''}" data-id="${esc(e.id)}">
+      <div class="sname"><b>${esc(e.name)}</b><span>${e.route.stops.length} stops &middot; ${e.route.stops.filter(hasPt).length} mapped &middot; saved ${esc(new Date(e.savedAt).toLocaleDateString())}${e.id === store.activeId ? ' &middot; ACTIVE' : ''}</span></div>
+      <button data-sact="use">USE</button><button data-sact="edit">EDIT</button><button class="del" data-sact="del">DELETE</button></div>`).join('');
+}
+function deleteRoute(id){
+  const e = store.routes.find(x => x.id === id); if (!e) return;
+  if (!confirm(`Delete "${e.name}"? This cannot be undone (export first if you want a copy).`)) return;
+  store.routes = store.routes.filter(x => x.id !== id);
+  try { const p = readPos(); delete p[id]; localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch(err){}
+  if (store.activeId === id) activateRoute(store.routes[0] ? store.routes[0].id : '');
+  else { persistStore(); renderRouteBar(); renderSavedList(); }
+  draft = null;
+  if ($('adminOv').classList.contains('show')) openAdmin();
+  toast(`Deleted "${e.name}"`);
+}
+
+function applyRoute(r){
+  stopSim(); locked = false; $('flash').classList.remove('show');
+  revealUntil = 0; clearInterval(revealTimer); revealTimer = null;
+  ROUTE = r; stops = r.stops;
+  buildMapLayers();
+  inside = 0; approachedIdx = -1; lastDist = null;
+  follow = true; $('recenter').style.display = 'none';
+}
+/* =========================================================
+   ADMIN: import (PDF / image OCR / pasted text) + Quick-Verify
+   Everything runs locally. Libraries are fetched from a CDN on first use;
+   the document itself is never sent anywhere.
+   ========================================================= */
+const PDFJS_URL    = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const TESS_URL     = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+
+let draft = null;          // working copy shown in the Quick-Verify table
+let picking = null;        // stop index being placed via map tap
+
+const NOTE_RULES = [
+  ['medical',  /medical|epi\s?pen|epinephrine|allerg|inhaler|asthma|seizure|diabet|insulin|nurse|oxygen/i],
+  ['driveway', /driveway|cul[\s-]?de[\s-]?sac|do not back|don'?t back|turn\s?around|dead[\s-]?end|private (?:road|way)|gate/i],
+  ['student',  /student|wheelchair|lift|ramp|aide|monitor|iep|crutch|seat|harness|behavior|assigned/i]
+];
+function classifyNote(text){ for (const [t, re] of NOTE_RULES) if (re.test(text)) return t; return 'info'; }
+function parseNoteLine(line){
+  line = String(line).trim(); if (!line) return null;
+  const m = line.match(/^(driveway|medical|student|info|note)\s*[:\-]\s*(.+)$/i);
+  if (m){ const k = m[1].toLowerCase(); return { t: k === 'note' ? 'info' : k, text: m[2].trim() }; }
+  return { t: classifyNote(line), text: line };
+}
+const parseNoteLines = s => String(s).split('\n').map(parseNoteLine).filter(Boolean);
+const noteLinesOf = notes => notes.map(n => `${n.t}: ${n.text}`).join('\n');
+
+function toNote(x){
+  if (x == null) return null;
+  if (typeof x === 'object'){
+    const text = String(x.text ?? x.note ?? x.message ?? x.body ?? '').trim();
+    if (!text) return null;
+    const t = String(x.t ?? x.type ?? x.kind ?? '').toLowerCase();
+    return { t: NOTE_TYPES.includes(t) ? t : classifyNote(text), text };
+  }
+  return parseNoteLine(x);
+}
+const toList = v => v == null || v === '' ? [] : Array.isArray(v) ? v : String(v).split(/\n+/);
+function riderName(x){
+  if (x == null) return '';
+  if (typeof x === 'object') return String(x.name ?? x.fullName ?? x.student ?? [x.first, x.last].filter(Boolean).join(' ')).trim();
+  return String(x).trim();
+}
+
+// Adapts whatever parseWachusettRouteSheet() returns into the app's route shape.
+function normalizeParsed(res){
+  const arr = Array.isArray(res) ? res : (res && (res.stops || res.rows || res.route)) || [];
+  const out = arr.map(s => {
+    s = s || {};
+    const pick = (...ks) => { for (const k of ks) if (s[k] != null && s[k] !== '') return s[k]; return ''; };
+    const title = String(pick('title', 'address', 'street', 'location', 'stopName', 'stop', 'name')).trim();
+    const town = String(pick('town', 'city', 'area', 'sub')).trim();
+    const pk = pick('pickups');
+    const riderSrc = pick('riders', 'students', 'names', 'passengers') || ((Array.isArray(pk) || (typeof pk === 'string' && isNaN(+pk))) ? pk : '');
+    const riders = toList(riderSrc).flatMap(x => typeof x === 'string' ? x.split(/[;\n]+/) : [x]).map(riderName).filter(Boolean);
+    const notes = toList(pick('notes', 'note', 'instructions', 'special', 'banners', 'alerts')).map(toNote).filter(Boolean);
+    const dropoffs = toList(pick('dropoffs', 'dropOffs', 'drops')).flatMap(x => typeof x === 'string' ? x.split(/[;\n]+/) : [x]).map(riderName).filter(Boolean);
+    // Pickup unless the parser says otherwise (never guessed from the stop's name).
+    const kr = String(pick('kind', 'type')).toLowerCase();
+    const kind = /both/.test(kr) ? 'both' : /drop/.test(kr) ? 'drop' : 'pickup';
+    return { title, town, time: String(pick('time', 'pickupTime', 'eta', 'scheduled')).trim(), kind,
+             routeId: pick('routeId'), stopType: pick('stopType'), expected: pick('expected', 'count'),
+             lat: pick('lat', 'latitude'), lng: pick('lng', 'lon', 'long', 'longitude'), riders, dropoffs, notes };
+  }).map(sanitizeStop);
+  const { kept, removed } = cleanNonStopRows(out);        // safety net: drop any leftover header/junk rows
+  const has = k => !Array.isArray(res) && res && res[k];
+  const name = (has('name') || has('routeName') || has('route_name') || '');
+  return { name: String(name).trim(), meta: sanitizeMeta(has('meta')), routes: (Array.isArray(has('routes')) ? res.routes : []).map(sanitizeMeta),
+           warnings: Array.isArray(has('warnings')) ? res.warnings.map(String) : [], stops: kept, removed };
+}
+
+/* ---- header / non-stop row filter (runs on every parse, and via the "Delete header rows" button) ---- */
+const JUNK_TITLE_RES = [
+  /Wachusett Regional School District/i, /Bus Driver Directions/i, /\bPage\s+\d+/i,
+  /\b(?:Route|Bus|Driver|Anchor|Start Time|End Time|Total Time|Distance|Total Riders|Max Load|Route Days|Schedule Day)\s*:/i,
+  /Package\s*#\s*:/i, /Driver Sign-?\s*(?:On|Off)/i, /Pick\s*Up\s+Drop\s*Off/i, /^Distance\s*$/i,
+  /^(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/\d{4}\b/,         // print timestamp (not an address like 70/72/68)
+  /^(?:Continue on|Left turn|Right turn|Start on|Turn (?:left|right)|Grade\s*:|Medical Data|Student Notes|Comments?\s*:?)/i,
+  /\bGrade\s*:/i, /^(?:PICK\s*-?\s*UP|DROP\s*-?\s*OFF)$/i
+];
+function isNonStopRow(s){
+  const t = (s.title || '').trim();
+  if (!t) return !(s.riders.length || s.dropoffs.length || s.notes.length);               // fully empty row (a titled-less row with data is kept so you can fix it)
+  return JUNK_TITLE_RES.some(re => re.test(t));
+}
+function cleanNonStopRows(list){
+  const kept = list.filter(s => !isNonStopRow(s));
+  return { kept, removed: list.length - kept.length };
+}
+
+/* ---- status helpers ---- */
+function setStatus(id, msg, cls){ const el = $(id); el.textContent = msg || ''; el.className = 'status' + (cls ? ' ' + cls : ''); }
+const aStatus = (m, c) => setStatus('aStatus', m, c);
+const sStatus = (m, c) => setStatus('sStatus', m, c);
+const vStatus = (m, c) => setStatus('vStatus', m, c);
+function updateRouteBadge(){
+  const b = $('routeSrc');
+  const saved = store.routes.some(e => e.id === store.activeId);
+  b.textContent = stops.length ? `Active: ${ROUTE.name} \u00B7 ${stops.length} stops` : 'No route loaded';
+  b.classList.toggle('saved', !!stops.length && saved);
+}
+
+/* ---- lazy script loading ---- */
+const scriptCache = {};
+function loadScript(src){
+  return scriptCache[src] || (scriptCache[src] = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res;
+    s.onerror = () => { delete scriptCache[src]; rej(new Error('Could not load ' + src.split('/').pop() + ' (internet is needed the first time)')); };
+    document.head.appendChild(s);
+  }));
+}
+
+/* ---- OCR (tesseract.js) ---- */
+async function ocrAll(sources, label){
+  await loadScript(TESS_URL);
+  aStatus('Starting OCR engine\u2026');
+  let part = '';
+  const worker = await Tesseract.createWorker('eng', 1, {
+    logger: m => { if (m.status) aStatus(`OCR ${part}${m.status}${m.progress != null ? ' ' + Math.round(m.progress * 100) + '%' : ''}`); }
+  });
+  try {
+    const texts = [];
+    for (let i = 0; i < sources.length; i++){
+      part = sources.length > 1 ? `(${label} ${i+1}/${sources.length}) ` : '';
+      const { data } = await worker.recognize(sources[i]);
+      texts.push(data.text);
+    }
+    return texts;
+  } finally { await worker.terminate(); }
+}
+
+/* ---- PDF (pdf.js) with OCR fallback for scanned pages ---- */
+function pdfPageText(items){
+  const rows = [];
+  for (const it of items){
+    if (!it.str) continue;
+    const y = it.transform[5], x = it.transform[4];
+    let row = rows.find(r => Math.abs(r.y - y) < 3);
+    if (!row){ row = { y, items: [] }; rows.push(row); }
+    row.items.push({ x, s: it.str });
+  }
+  rows.sort((a, b) => b.y - a.y);
+  return rows.map(r => r.items.sort((a, b) => a.x - b.x).map(i => i.s).join(' ').replace(/\s+/g, ' ').trim())
+             .filter(Boolean).join('\n');
+}
+async function extractPdf(file){
+  aStatus('Loading PDF reader\u2026');
+  await loadScript(PDFJS_URL);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pages = [], ocrJobs = [];
+  for (let p = 1; p <= pdf.numPages; p++){
+    aStatus(`Reading PDF page ${p}/${pdf.numPages}\u2026`);
+    const page = await pdf.getPage(p);
+    const txt = pdfPageText((await page.getTextContent()).items);
+    if (txt.replace(/\s/g, '').length >= 25){ pages.push(txt); continue; }
+    // scanned page (no text layer): render to canvas and OCR it
+    const vp = page.getViewport({ scale: 2 });
+    const canvas = document.createElement('canvas');
+    canvas.width = vp.width; canvas.height = vp.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    pages.push(''); ocrJobs.push({ at: pages.length - 1, canvas });
+  }
+  if (ocrJobs.length){
+    const texts = await ocrAll(ocrJobs.map(j => j.canvas), 'page');
+    ocrJobs.forEach((j, k) => { pages[j.at] = texts[k]; j.canvas.width = j.canvas.height = 0; });
+  }
+  return pages.join('\n');
+}
+
+/* ---- file input ---- */
+function setBusy(b){
+  $('parseBtn').disabled = b; $('fileIn').disabled = b;
+  $('fileLbl').style.opacity = b ? .4 : 1; $('fileLbl').style.pointerEvents = b ? 'none' : '';
+}
+$('fileIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  setBusy(true); aStatus('Working locally\u2026');
+  try {
+    let text;
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) text = await extractPdf(f);
+    else if (f.type.startsWith('image/')) text = (await ocrAll([f], 'image'))[0];
+    else throw new Error('Unsupported file type. Use a PDF or an image.');
+    $('rawText').value = String(text).trim();
+    setBusy(false);
+    aStatus('Text extracted. Running parser\u2026', 'ok');
+    runParser(true);       // also reports "0 lines read" if OCR returned nothing
+  } catch(err){
+    aStatus(err.message || String(err), 'err');
+  } finally { setBusy(false); }
+};
+
+/* ---- run the parser ---- */
+function showDiag(html, preview){
+  const d = $('parseDiag');
+  if (!html){ d.className = 'diag'; d.innerHTML = ''; return; }
+  d.innerHTML = html + (preview ? `<pre>${esc(preview)}</pre>` : '');
+  d.className = 'diag show';
+}
+function textStats(text){
+  const lines = String(text).replace(/\r/g, '').split('\n');
+  return { total: lines.length, nonEmpty: lines.filter(l => l.trim()).length, chars: String(text).length,
+           preview: lines.filter(l => l.trim()).slice(0, 6).join('\n') };
+}
+function runParser(fromFile){
+  const text = $('rawText').value;
+  saveRaw();
+  const st = textStats(text);
+  showDiag('');
+  if (!text.trim()){
+    aStatus('', '');
+    showDiag('<b>0 lines of text were read.</b> Nothing to parse. If you loaded a PDF or image, OCR returned no text; if you pasted, the box is empty.');
+    vStatus('Nothing parsed.', 'err');
+    return;
+  }
+  let r;
+  try { r = normalizeParsed(parseWachusettRouteSheet(text)); }
+  catch(err){
+    aStatus('', '');
+    showDiag(`<b>Parser error:</b> ${esc(err && err.message || err)}<br>Read ${st.nonEmpty} non-empty lines (${st.chars} characters).`, st.preview);
+    vStatus('Parser failed. The route below was NOT changed.', 'err');
+    return;
+  }
+  if (!r.stops.length){
+    // Empty the table so a stale route (e.g. the Route 14 demo) can't be saved by accident.
+    draft = { name: $('routeName').value.trim() === ROUTE.name ? 'Imported route' : ($('routeName').value.trim() || 'Imported route'),
+              meta: r.meta, routes: r.routes, stops: [] };
+    renderTable();
+    aStatus('', '');
+    showDiag(`<b>Parser found 0 stops.</b> It read ${st.nonEmpty} non-empty lines (${st.total} total, ${st.chars} characters)${r.removed ? `, and removed ${r.removed} header/non-stop rows` : ''}.
+      ${st.nonEmpty < 3 ? 'Very little text came through, so OCR or PDF extraction probably missed the page.'
+                         : 'Text was read, but no line looked like <b>6:30 am START &hellip;</b> or <b>6:31 am STOP &hellip;</b>. Check the OCR text for a garbled time or START/STOP word.'}
+      First lines it saw:`, st.preview);
+    vStatus('No stops parsed. Fix the text above and run the parser again, or use + ADD STOP.', 'err');
+    return;
+  }
+  // Never inherit the demo/current route's name: that made imported routes still read "Route 14".
+  const typed = $('routeName').value.trim();
+  draft = { name: r.name || (typed && typed !== ROUTE.name ? typed : '') || 'Imported route', meta: r.meta, routes: r.routes, stops: r.stops };
+  renderTable();
+  const miss = r.stops.filter(s => !hasPt(s)).length;
+  aStatus(`${fromFile ? 'Text extracted. ' : ''}Read ${st.nonEmpty} lines \u2192 parsed ${r.stops.length} stops` +
+          `${r.removed ? ` (removed ${r.removed} header/non-stop rows)` : ''}. Verify them below.`, 'ok');
+  // sanity checks against the sheet's own numbers
+  const warn = (r.warnings || []).slice();
+  const mismList = r.stops.map((s, i) => [s, i]).filter(([s]) => s.expected != null && s.kind === 'pickup' && s.stopType === 'STOP' && s.riders.length !== s.expected);
+  if (mismList.length) warn.push(`${mismList.length} pickup stop${mismList.length === 1 ? '' : 's'} where the names found differ from the count on the sheet (stop ${mismList.slice(0, 8).map(([, i]) => i + 1).join(', ')}${mismList.length > 8 ? ', \u2026' : ''}). The larger number is used.`);
+  r.routes.forEach(m => {
+    if (m.totalRiders == null) return;
+    const mine = r.stops.filter(s => s.routeId === m.routeId || s.routeId === m.name);
+    const picks = mine.reduce((n, s) => n + pickCount(s), 0), drops = mine.reduce((n, s) => n + dropCount(s), 0);
+    const nm = m.routeId || m.name || 'route';
+    if (picks !== m.totalRiders) warn.push(`${nm}: sheet says ${m.totalRiders} riders, pickups add up to ${picks}`);
+    if (drops !== m.totalRiders) warn.push(`${nm}: sheet says ${m.totalRiders} riders, drop-offs add up to ${drops}`);
+  });
+  if (miss) warn.push(`${miss} stop${miss === 1 ? ' has' : 's have'} no lat/lng (won't auto-advance until added)`);
+  const canCheck = r.routes.some(m => m.totalRiders != null);
+  vStatus(warn.length ? 'Check:\n' + warn.map(w => '\u2022 ' + w).join('\n') : (canCheck ? 'Pickup and drop-off counts match the sheet totals.' : ''), warn.length ? 'err' : 'ok');
+  $('vt').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+$('parseBtn').onclick = () => runParser(false);
+
+// Keep the pasted / OCR text across reloads so an unsaved import is never lost.
+const RAW_KEY = 'rn_raw_text_v1';
+const saveRaw = () => { try { localStorage.setItem(RAW_KEY, $('rawText').value); } catch(e){} };
+$('rawText').addEventListener('input', saveRaw);
+try { const sv = localStorage.getItem(RAW_KEY); if (sv) $('rawText').value = sv; } catch(e){}
+
+/* ---- Quick-Verify table ---- */
+function rowHtml(s, i){
+  const v = x => esc(x == null ? '' : x);
+  const opt = (val, label) => `<option value="${val}"${s.kind === val ? ' selected' : ''}>${label}</option>`;
+  return `<tr data-i="${i}" data-route="${v(s.routeId)}" data-stype="${v(s.stopType)}">
+    <td class="n">${i+1}</td>
+    <td><input type="text" data-f="time" value="${v(s.time)}"></td>
+    <td><input type="text" data-f="title" class="${s.title ? '' : 'bad'}" value="${v(s.title)}"></td>
+    <td><input type="text" data-f="town" value="${v(s.town)}"></td>
+    <td><select data-f="kind">${opt('pickup', 'Pickup')}${opt('drop', 'Drop-off')}${opt('both', 'Pickup + Drop')}</select></td>
+    <td><input type="text" inputmode="numeric" data-f="expected" value="${s.expected ?? ''}" title="Number of children printed on the sheet for this stop"></td>
+    <td><textarea data-f="riders" spellcheck="false" placeholder="pickup names, one per line">${v(s.riders.join('\n'))}</textarea></td>
+    <td><textarea data-f="dropoffs" spellcheck="false" placeholder="drop-off names, one per line">${v(s.dropoffs.join('\n'))}</textarea></td>
+    <td><textarea data-f="notes" spellcheck="false" placeholder="driveway: ...&#10;medical: ...">${v(noteLinesOf(s.notes))}</textarea></td>
+    <td><input type="text" inputmode="decimal" data-f="lat" class="${hasPt(s) ? '' : 'bad'}" value="${s.lat ?? ''}" placeholder="42.36"></td>
+    <td><input type="text" inputmode="decimal" data-f="lng" class="${hasPt(s) ? '' : 'bad'}" value="${s.lng ?? ''}" placeholder="-71.86"></td>
+    <td><div class="racts"><button data-act="pick" title="Place on map">&#128205;</button><button data-act="up" title="Move up">&uarr;</button><button data-act="down" title="Move down">&darr;</button><button class="del" data-act="del" title="Delete">&#10005;</button></div></td>
+  </tr>`;
+}
+function renderTable(){
+  $('routeName').value = draft.name || '';
+  $('vtBody').innerHTML = draft.stops.map(rowHtml).join('');
+  const ms = (draft.routes && draft.routes.length ? draft.routes : (draft.meta && draft.meta.routeId ? [draft.meta] : []))
+    .map(metaSummary).filter(Boolean);
+  $('metaLine').innerHTML = ms.length ? '<b>Route header:</b><br>' + ms.map(esc).join('<br>') : '';
+  updateRouteBadge();
+}
+function syncDraft(){
+  draft.name = $('routeName').value.trim();
+  draft.stops = [...$('vtBody').rows].map(tr => {
+    const g = f => tr.querySelector(`[data-f="${f}"]`).value;
+    return sanitizeStop({
+      title:g('title'), town:g('town'), time:g('time'), kind:g('kind'),
+      riders: g('riders').split(/[\n;]+/), dropoffs: g('dropoffs').split(/[\n;]+/), notes: parseNoteLines(g('notes')),
+      lat:g('lat'), lng:g('lng'),
+      routeId: tr.dataset.route, stopType: tr.dataset.stype, expected: g('expected')
+    });
+  });
+}
+$('cleanBtn').onclick = () => {
+  syncDraft();
+  const { kept, removed } = cleanNonStopRows(draft.stops);
+  draft.stops = kept;
+  renderTable();
+  vStatus(removed ? `Removed ${removed} header/non-stop row${removed === 1 ? '' : 's'}.` : 'No header or non-stop rows found.', removed ? 'ok' : '');
+};
+/* ---- reverse for PM ---- */
+$('revBtn').onclick = () => {
+  syncDraft();
+  const L = draft.stops;
+  if (!L.length){ vStatus('Add or import stops first.', 'err'); return; }
+  const isPM = /\s-\sPM$/i.test(draft.name || '');
+  const flipName = n => !n ? n : (isPM ? n.replace(/\s-\sPM$/i, '') : n + ' - PM');
+  const flipId = n => !n ? n : (isPM ? n.replace(/\sPM$/i, '') : n + ' PM');
+  const oldMetas = draft.routes && draft.routes.length ? draft.routes : (draft.meta && (draft.meta.routeId || draft.meta.name) ? [draft.meta] : []);
+  const keyMap = new Map(), newMetas = oldMetas.map(m => {
+    const n = Object.assign({}, m, { routeId: flipId(m.routeId), name: flipName(m.name), startTime: '', endTime: '' });
+    keyMap.set(m.routeId || m.name || '', n.routeId || n.name || '');
+    return n;
+  });
+  // reverse each route on its own (a sheet can hold several routes); the routes stay in their original order
+  const order = [], groups = new Map();
+  L.forEach(s => { const k = s.routeId || ''; if (!groups.has(k)){ groups.set(k, []); order.push(k); } groups.get(k).push(s); });
+  const out = [];
+  order.forEach(k => groups.get(k).slice().reverse().forEach(s => {
+    const o = JSON.parse(JSON.stringify(s));
+    o.routeId = keyMap.has(k) ? keyMap.get(k) : o.routeId;
+    o.time = '';
+    o.riders = s.dropoffs.slice(); o.dropoffs = s.riders.slice();            // names follow the kids: they are dropped where they were picked up
+    o.kind = s.kind === 'pickup' ? 'drop' : s.kind === 'drop' ? 'pickup' : 'both';
+    if (s.stopType === 'DEST'){ o.stopType = 'START'; o.kind = 'pickup'; o.title = 'START \u00B7 ' + o.title.replace(/^START\s*\u00B7\s*/, ''); }       // the school becomes the PM start
+    else if (s.stopType === 'START'){ o.stopType = 'DEST'; o.kind = 'drop'; o.title = o.title.replace(/^START\s*\u00B7\s*/, ''); o.expected = null; }  // the bus lot becomes the end
+    out.push(o);
+  }));
+  draft = { name: flipName(draft.name || 'Route') , meta: newMetas[0] || Object.assign({}, draft.meta, { startTime: '', endTime: '' }), routes: newMetas, stops: out };
+  renderTable();
+  vStatus(`${isPM ? 'Reversed back to the AM version' : 'PM version made'}: ${out.length} stops in reverse order, pickups and drop-offs swapped, name now "${draft.name}". ` +
+          'Times were cleared: fill in the PM times, check the first and last stops, then press SAVE & USE ROUTE. ' +
+          `Nothing is saved yet. SAVE & USE ROUTE adds it next to your other saved routes (the name "${draft.name}" is what keeps them apart).`, 'ok');
+  $('vt').scrollIntoView({ behavior:'smooth', block:'start' });
+};
+
+/* ---- export / import (.json, optional password) ---- */
+const EXPORT_APP = 'route-navigator';
+const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function pwKey(pw, salt){
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations:200000, hash:'SHA-256' }, km, { name:'AES-GCM', length:256 }, false, ['encrypt', 'decrypt']);
+}
+async function encryptPayload(obj, pw){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, await pwKey(pw, salt), new TextEncoder().encode(JSON.stringify(obj)));
+  return { app:EXPORT_APP, version:1, encrypted:true, kdf:'PBKDF2-SHA256-200000', cipher:'AES-GCM-256', salt:b64(salt), iv:b64(iv), data:b64(ct) };
+}
+async function decryptPayload(file, pw){
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(file.iv) }, await pwKey(pw, unb64(file.salt)), unb64(file.data));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+$('expBtn').onclick = async () => {
+  if (!store.routes.length){ sStatus('No saved routes yet. Save a route first, then export.', 'err'); return; }
+  syncDraft();
+  const cur = sanitizeRoute(draft), ent = cur && store.routes.find(e => e.id === routeId(cur.name));
+  if (cur && (!ent || JSON.stringify(ent.route) !== JSON.stringify(cur)) &&
+      !confirm('The table has changes that are not saved yet. They will NOT be in the export (only saved routes are). Export anyway?')) return;
+  const pw = prompt(`Exporting ${store.routes.length} saved route${store.routes.length === 1 ? '' : 's'} (${store.routes.map(e => e.name).join(', ')}).\n\nThe file contains rider names, addresses, notes and coordinates.\nType a password to encrypt it (you will need it to import), or leave blank to export without a password:`);
+  if (pw === null) return;
+  let file = { app:EXPORT_APP, version:2, exportedAt:new Date().toISOString(), activeId:store.activeId,
+               routes: store.routes.map(e => ({ id:e.id, name:e.name, savedAt:e.savedAt, route:e.route })) };
+  try {
+    if (pw){
+      if (!(window.crypto && crypto.subtle)){ vStatus('Encryption is not available on this page (needs https or localhost). Export without a password, or open the app from a secure address.', 'err'); return; }
+      file = await encryptPayload(file, pw);
+    }
+  } catch(e){ sStatus('Could not encrypt: ' + (e && e.message || e), 'err'); return; }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type:'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `routes-${new Date().toISOString().slice(0, 10)}${pw ? '-locked' : ''}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  sStatus(`Exported ${store.routes.length} route${store.routes.length === 1 ? '' : 's'} (${store.routes.map(e => e.name).join(' + ')})${pw ? ', password-protected' : ' (NOT encrypted: keep the file private)'}.`, 'ok');
+};
+$('importIn').onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    let file = JSON.parse(await f.text());
+    if (file && file.encrypted){
+      const pw = prompt('This route file is password-protected. Enter the password:');
+      if (pw === null) return;
+      try { file = await decryptPayload(file, pw); }
+      catch(err){ sStatus('Wrong password, or the file is damaged.', 'err'); return; }
+    }
+    // a bundle (version 2), a single exported route (version 1), or a bare route object
+    const items = Array.isArray(file && file.routes) ? file.routes : [file && file.route ? file.route : file];
+    const found = items.map(it => sanitizeRoute(it && it.route ? it.route : it)).filter(Boolean);
+    if (!found.length){ sStatus('That file does not contain any route with stops.', 'err'); return; }
+    let added = 0, updated = 0;
+    found.forEach(r => {
+      const id = routeId(r.name), i = store.routes.findIndex(e => e.id === id);
+      const entry = { id, name:r.name, savedAt:Date.now(), route:r };
+      if (i >= 0){ store.routes[i] = entry; updated++; } else { store.routes.push(entry); added++; }
+    });
+    const want = file && file.activeId && store.routes.some(e => e.id === file.activeId) ? file.activeId : routeId(found[0].name);
+    if (!persistStore()){ sStatus('Could not save: browser storage is full or blocked.', 'err'); return; }
+    activateRoute(want);
+    draft = null;
+    sStatus(`Imported ${found.length} route${found.length === 1 ? '' : 's'} (${added} new, ${updated} replaced): ${found.map(r => r.name).join(' + ')}. They are saved and ready.`, 'ok');
+    toast(`Imported ${found.length} route${found.length === 1 ? '' : 's'}`);
+  } catch(err){ sStatus('Could not read that file: ' + (err && err.message || err), 'err'); }
+};
+
+/* ---- find coordinates (local MassGIS address lookup) ---- */
+const GEO_QTXT = { address:'exact address', school:'school building', interpolated:'between neighbouring houses', intersection:'estimated corner', near:'nearest house number', street:'middle of street only' };
+Object.entries(RNGeo.SCOPES).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v.label; $('geoScope').appendChild(o); });
+async function refreshGeoInfo(){
+  await RNGeo.load();
+  const i = RNGeo.info();
+  $('geoInfo').textContent = (i
+    ? `Address data on this device: ${i.count.toLocaleString()} addresses (${RNGeo.SCOPES[i.scope].label.split(' (')[0]}), saved ${new Date(i.ts).toLocaleDateString()}. `
+    : 'No address data downloaded yet. ')
+    + 'Only a town-wide public address table is downloaded; your stops are matched on this device and never sent anywhere.';
+}
+$('geoBtn').onclick = async () => {
+  syncDraft();
+  const L = draft.stops;
+  if (!L.length){ vStatus('Parse or add stops first.', 'err'); return; }
+  const need = L.map((s, i) => hasPt(s) ? -1 : i).filter(i => i >= 0);
+  if (!need.length){ vStatus('Every stop already has coordinates. Clear a stop\u2019s Lat/Lng if you want it looked up again.', 'ok'); return; }
+  const btn = $('geoBtn'), scope = $('geoScope').value;
+  btn.disabled = true;
+  try {
+    await RNGeo.load();
+    if (!RNGeo.covers(scope)){
+      vStatus('Downloading the public address table\u2026 0%', '');
+      const n = await RNGeo.download(scope, (d, t) => vStatus(`Downloading the public address table\u2026 ${Math.round(100 * d / Math.max(1, t))}% (${d.toLocaleString()} of ${t.toLocaleString()})`, ''));
+      vStatus(`Downloaded ${n.toLocaleString()} addresses. Matching stops\u2026`, '');
+    }
+    const res = RNGeo.geocode(need.map(i => L[i].title));
+    const tally = {}, notFound = [], rough = [];
+    need.forEach((i, k) => {
+      const r = res[k];
+      if (!r){ notFound.push(`${i + 1} ${L[i].title}`); return; }
+      L[i].lat = +r.lat.toFixed(6); L[i].lng = +r.lng.toFixed(6);
+      if (!L[i].town && r.town) L[i].town = r.town.toLowerCase().replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase());
+      tally[r.q] = (tally[r.q] || 0) + 1;
+      if (r.q === 'street' || r.q === 'near' || r.q === 'intersection') rough.push(`${i + 1} ${L[i].title} (${GEO_QTXT[r.q]})`);
+    });
+    // flag a located stop that is far from the stop before it: usually the wrong town for a common street name
+    const far = [];
+    for (let i = 1; i < L.length; i++){
+      if (need.includes(i) && hasPt(L[i]) && hasPt(L[i - 1]) && L[i].routeId === L[i - 1].routeId){
+        const dy = (L[i].lat - L[i - 1].lat) * 111320, dx = (L[i].lng - L[i - 1].lng) * 111320 * Math.cos(L[i].lat * Math.PI / 180);
+        if (Math.hypot(dx, dy) > 8000) far.push(`${i + 1} ${L[i].title}`);
+      }
+    }
+    renderTable();
+    [...$('vtBody').rows].forEach((tr, i) => {
+      const k = need.indexOf(i); if (k < 0 || !res[k]) return;
+      const q = res[k].q;
+      if (q !== 'address' && q !== 'school') ['lat', 'lng'].forEach(f => { const el = tr.querySelector(`[data-f="${f}"]`); el.style.borderColor = '#f5a623'; el.title = 'Approximate: ' + GEO_QTXT[q]; });
+    });
+    const found = need.length - notFound.length;
+    const lines = [`Found coordinates for ${found} of ${need.length} stops: ` + Object.entries(tally).map(([q, n]) => `${n} ${GEO_QTXT[q]}`).join(', ') + '.'];
+    if (rough.length) lines.push(`Approximate (orange boxes), worth a look with \uD83D\uDCCD: ${rough.slice(0, 10).join('; ')}${rough.length > 10 ? '; \u2026' : ''}`);
+    if (far.length) lines.push(`Far from the previous stop (maybe the wrong town): ${far.join('; ')}`);
+    if (notFound.length) lines.push(`Not found, place these with \uD83D\uDCCD: ${notFound.join('; ')}`);
+    vStatus(lines.map((l, i) => i ? '\u2022 ' + l : l).join('\n'), (notFound.length || far.length) ? 'err' : 'ok');
+    refreshGeoInfo();
+  } catch(err){
+    vStatus('Could not get the address data: ' + (err && err.message || err) + '. Check the internet connection and try again.', 'err');
+  } finally { btn.disabled = false; }
+};
+refreshGeoInfo();
+
+$('vtBody').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const i = +b.closest('tr').dataset.i, a = b.dataset.act;
+  syncDraft();
+  const L = draft.stops;
+  if (a === 'pick'){ startPick(i); return; }
+  if (a === 'del') L.splice(i, 1);
+  else if (a === 'up' && i > 0) [L[i-1], L[i]] = [L[i], L[i-1]];
+  else if (a === 'down' && i < L.length - 1) [L[i+1], L[i]] = [L[i], L[i+1]];
+  renderTable();
+});
+// paste "42.3512, -71.8637" into either coordinate box to fill both
+$('vtBody').addEventListener('paste', e => {
+  const inp = e.target;
+  if (!inp.matches || !inp.matches('[data-f="lat"],[data-f="lng"]')) return;
+  const t = (e.clipboardData || window.clipboardData).getData('text');
+  const m = t.match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);
+  if (!m) return;
+  e.preventDefault();
+  const tr = inp.closest('tr'), la = tr.querySelector('[data-f="lat"]'), ln = tr.querySelector('[data-f="lng"]');
+  la.value = m[1]; ln.value = m[2]; la.classList.remove('bad'); ln.classList.remove('bad');
+});
+$('addStopBtn').onclick = () => {
+  syncDraft();
+  draft.stops.push(sanitizeStop({ kind:'pickup' }));
+  renderTable();
+  $('vtBody').lastElementChild.querySelector('[data-f="title"]').focus();
+};
+
+/* ---- place a stop by tapping the map ---- */
+function startPick(i){
+  picking = i;
+  $('adminOv').classList.remove('show');
+  $('pickTxt').textContent = `Tap the map to place stop ${i+1}${draft.stops[i].title ? ': ' + draft.stops[i].title : ''}`;
+  $('pickBar').classList.add('show');
+  document.body.classList.add('picking');
+  follow = false; $('recenter').style.display = 'block';
+  const withPt = draft.stops[i];
+  if (hasPt(withPt)) map.setView([withPt.lat, withPt.lng], 16);
+  map.invalidateSize();
+}
+function endPick(){
+  picking = null;
+  $('pickBar').classList.remove('show');
+  document.body.classList.remove('picking');
+  openAdmin();
+}
+map.on('click', e => {
+  if (picking == null) return;
+  const s = draft.stops[picking];
+  s.lat = +e.latlng.lat.toFixed(6); s.lng = +e.latlng.lng.toFixed(6);
+  endPick();
+});
+$('pickCancel').onclick = endPick;
+
+/* ---- open / close / save / clear ---- */
+function openAdmin(){
+  if (!draft) draft = JSON.parse(JSON.stringify(ROUTE));
+  renderTable();
+  $('adminOv').classList.add('show');
+}
+function closeAdmin(){ $('adminOv').classList.remove('show'); }
+$('adminBtn').onclick = openAdmin;
+$('adminClose').onclick = closeAdmin;
+
+$('saveRouteBtn').onclick = () => {
+  syncDraft();
+  const r = sanitizeRoute(draft);
+  if (!r){ vStatus('Add at least one stop first.', 'err'); return; }
+  const blank = r.stops.findIndex(s => !s.title);
+  if (blank >= 0){ vStatus(`Stop ${blank+1} has no address/title.`, 'err'); return; }
+  const miss = r.stops.filter(s => !hasPt(s)).length;
+  if (miss && !confirm(`${miss} stop${miss === 1 ? ' has' : 's have'} no lat/lng and will not auto-advance (manual NEXT only). Save anyway?`)) return;
+  // save by name: the same name updates that route, a new name is added next to the others (AM and PM both stay)
+  const id = routeId(r.name), i = store.routes.findIndex(e => e.id === id);
+  const prev = store.routes.slice(), prevActive = store.activeId;
+  const entry = { id, name:r.name, savedAt:Date.now(), route:r };
+  if (i >= 0){
+    if (store.routes[i].route.stops.length !== r.stops.length){ try { const p = readPos(); delete p[id]; localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch(e){} }
+    store.routes[i] = entry;
+  } else store.routes.push(entry);
+  store.activeId = id;
+  if (!persistStore()){
+    store.routes = prev; store.activeId = prevActive;
+    vStatus('Could not save: browser storage is full or blocked.', 'err'); return;
+  }
+  draft = JSON.parse(JSON.stringify(r));
+  activateRoute(id);                  // switch to it NOW: rebuilds map, header, card and sheet from these stops
+  showDiag(''); vStatus('', '');
+  closeAdmin();
+  toast(`${i >= 0 ? 'Updated' : 'Saved'} & active: "${r.name}" \u00B7 ${r.stops.length} stops` + (store.routes.length > 1 ? ` \u00B7 ${store.routes.length} routes saved` : ''));
+};
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+// Delete Route lives in Admin only: it deletes the saved route named in the table (other saved routes are untouched).
+$('clearRouteBtn').onclick = () => {
+  const id = routeId($('routeName').value);
+  if (store.routes.some(e => e.id === id)){ deleteRoute(id); return; }
+  draft = { name:'', stops:[] };
+  renderTable();
+  aStatus(''); showDiag('');
+  vStatus('The table was cleared. Nothing saved was deleted; use DELETE next to a saved route to remove it.', 'ok');
+};
+$('savedList').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-sact]'); if (!b) return;
+  const id = b.closest('.sroute').dataset.id, e = store.routes.find(x => x.id === id); if (!e) return;
+  if (b.dataset.sact === 'use'){ draft = null; activateRoute(id); closeAdmin(); toast(`Now using "${e.name}"`); }
+  else if (b.dataset.sact === 'edit'){
+    draft = JSON.parse(JSON.stringify(e.route)); renderTable();
+    sStatus(`Editing "${e.name}" in the table below. Press SAVE & USE ROUTE to update it (change the name first to save a separate copy).`, 'ok');
+    $('vt').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+  else if (b.dataset.sact === 'del') deleteRoute(id);
+});
+
+/* =========================================================
+   INIT
+   ========================================================= */
+setGpsUi(); setVoiceUi();
+if (!hasVoice) $('voiceBtn').disabled = true;
+loadStore();
+{
+  const act = store.routes.find(e => e.id === store.activeId);
+  applyRoute(act ? act.route : { name:'', stops:[] });
+  idx = act ? Math.max(0, Math.min(stops.length, readPos()[act.id] || 0)) : 0;
+}
+renderRouteBar(); renderSavedList();
+updateRouteBadge();
+renderAll();
+setTimeout(() => { map.invalidateSize(); fit(true); }, 150);
+})();
+</script>
+</body>
+</html>
