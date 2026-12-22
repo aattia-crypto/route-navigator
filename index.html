@@ -3,365 +3,524 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#0F172A">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <title>Driver Route Sheet &amp; Navigator</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root{
-    --bg:#0b0d10; --panel:#12161b; --card:#181d24; --line:#252d37;
-    --txt:#ffffff; --mut:#9aa6b2;
-    --amber:#fbbf24; --green:#22c55e; --red:#ef4444; --blue:#38bdf8; --purple:#a78bfa;
+    --bg:#0F172A; --panel:#1E293B; --card:#243044; --line:rgba(255,255,255,.08);
+    --txt:#F8FAFC; --mut:#94A3B8;
+    --amber:#D4A017; --green:#34D399; --red:#F87171; --blue:#7DD3FC; --purple:#C4B5FD;
+    --shadow:0 12px 32px rgba(2,6,23,.28);
+    --header-h:156px;
+    --safe-t:env(safe-area-inset-top, 0px);
+    --safe-b:env(safe-area-inset-bottom, 0px);
+    --safe-l:env(safe-area-inset-left, 0px);
+    --safe-r:env(safe-area-inset-right, 0px);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--txt);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
-  button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
-  button:disabled{opacity:.35;cursor:default}
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-weight:450;letter-spacing:-.011em;overflow:hidden}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{border:0;cursor:pointer;touch-action:manipulation}
+  button:disabled{opacity:.38;cursor:default}
+  .num,.progress-txt,.stat .big,#compassDeg,#driveEta,.pill,.mt,table{font-variant-numeric:tabular-nums}
 
-  #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  #app{position:relative;height:100vh;height:100dvh}
 
   /* ---------- header ---------- */
-  header{flex:0 0 auto;padding:10px 14px 0;background:var(--bg);border-bottom:1px solid var(--line)}
-  .hrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  .rname{font-size:14px;font-weight:700;color:var(--mut);letter-spacing:.04em;text-transform:uppercase;
+  header{position:absolute;top:0;left:0;right:0;z-index:900;height:var(--header-h);
+    padding:calc(6px + var(--safe-t)) 12px 0;background:rgba(15,23,42,.92);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--line)}
+  .hrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .rname{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .progress-txt{font-size:20px;font-weight:900;white-space:nowrap}
-  .bar{height:5px;background:var(--line);margin:8px -14px 0}
-  .bar > i{display:block;height:100%;width:0;background:var(--green);transition:width .4s}
+  .progress-txt{font-size:15px;font-weight:650;white-space:nowrap;letter-spacing:-.02em}
+  .bar{height:2px;background:rgba(255,255,255,.06);margin:8px -16px 0}
+  .bar > i{display:block;height:100%;width:0;background:var(--green);transition:width .35s ease}
 
-  /* ---------- AM / PM route switcher ---------- */
-  #routeBar{display:none;grid-auto-flow:column;grid-auto-columns:1fr;margin:0 -14px;border-top:1px solid var(--line)}
-  #routeBar button{min-height:56px;font-size:26px;font-weight:900;letter-spacing:.06em;background:#1a2028;color:var(--mut);
-    border-right:1px solid var(--line);padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #routeBar button:last-child{border-right:0}
-  #routeBar button.on{background:var(--amber);color:#000}
-  #routeBar button:active:not(.on){filter:brightness(1.3)}
-  .sroute{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
-  .sroute.act{border-color:var(--green)}
+  /* ---------- route / period / tier dropdowns ---------- */
+  #routeBar{display:none;margin:0 -12px;border-top:1px solid var(--line);padding:6px 10px 8px;gap:6px;
+    grid-template-columns:minmax(0,1.6fr) minmax(84px,.45fr) minmax(140px,.8fr);align-items:center}
+  #routeBar.show{display:grid}
+  #routeBar select{width:100%;min-width:0;min-height:36px;border-radius:10px;border:1px solid var(--line);background:#0F172A;color:#F8FAFC;
+    padding:6px 8px;font-size:13px;font-weight:600;text-overflow:ellipsis}
+  #routeBar select:disabled{opacity:.4}
+  @media (max-width:767px){
+    #routeBar.show{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    #routeBar select[data-pick="route"]{grid-column:1 / -1}
+  }
+  .sroute{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+  .sroute.act{border-color:rgba(52,211,153,.45)}
   .sroute .sname{flex:1;min-width:0}
-  .sroute .sname b{display:block;font-size:15px;overflow-wrap:anywhere}
+  .sroute .sname b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
   .sroute .sname span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
-  .sroute button{background:#232b35;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:900;flex:0 0 auto}
-  .sroute button.del{color:#fca5a5}
+  .sroute button{background:rgba(255,255,255,.06);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:650;flex:0 0 auto}
+  .sroute button.del{color:#FECACA}
 
-  /* ---------- driving mode: full-screen map + one compact bar ---------- */
-  #hud{display:none;position:fixed;left:0;right:0;bottom:0;z-index:1200;background:rgba(11,13,16,.93);
-    border-top:3px solid var(--amber);padding:8px 14px calc(18px + env(safe-area-inset-bottom, 0px))}
+  /* ---------- driving mode ---------- */
+  #hud{display:none;position:fixed;left:0;right:0;bottom:0;z-index:1200;background:rgba(15,23,42,.94);
+    border-top:1px solid var(--line);padding:8px 14px calc(14px + var(--safe-b))}
   .hudtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  #hudKick{font-size:14px;font-weight:800;letter-spacing:.08em;color:var(--amber);text-transform:uppercase}
-  #hudStat{font-size:15px;font-weight:900;color:var(--green)}
-  #hudTitle{font-size:clamp(22px,6.2vw,32px);font-weight:900;line-height:1.1;margin:2px 0 6px;overflow-wrap:anywhere;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #hudKick{font-size:12px;font-weight:650;letter-spacing:.08em;color:var(--amber);text-transform:uppercase}
+  #hudStat{font-size:13px;font-weight:650;color:var(--green)}
+  #hudTitle{font-size:clamp(20px,5.4vw,28px);font-weight:650;line-height:1.15;margin:2px 0 6px;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;letter-spacing:-.03em}
   #hudPills{display:flex;flex-wrap:wrap;gap:6px}
-  .pill{background:#232b35;border-radius:999px;padding:4px 12px;font-size:16px;font-weight:900;white-space:nowrap}
-  .pill.pk{color:var(--amber)} .pill.dr{color:var(--blue)} .pill.ds{color:#fff} .pill.onb{color:#86efac}
-  #hudNote{margin-top:6px;font-size:15px;font-weight:700;line-height:1.25;display:none}
+  .pill{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+  .pill.pk{color:#F8E7B0} .pill.dr{color:var(--blue)} .pill.ds{color:#fff} .pill.onb{color:#A7F3D0}
+  #hudNote{margin-top:6px;font-size:14px;font-weight:550;line-height:1.3;display:none}
   #hudHead{display:none;margin-top:6px}
   #hudHead .hrow2{display:flex;gap:6px;align-items:center}
-  #hudHead .hrow2 button{flex:1;min-height:36px;border-radius:8px;background:#1a2028;font-size:12px;font-weight:900}
-  #checkBus{display:none;margin-top:6px;border:2px solid var(--amber);background:rgba(251,191,36,.14);border-radius:10px;padding:8px 10px;font-size:15px;font-weight:800;color:#fde68a}
+  #hudHead .hrow2 button{flex:1;min-height:36px;border-radius:10px;background:rgba(255,255,255,.06);font-size:12px;font-weight:650}
+  #checkBus{display:none;margin-top:6px;border:1px solid rgba(212,160,23,.45);background:rgba(212,160,23,.1);border-radius:12px;padding:8px 10px;font-size:14px;font-weight:600;color:#F8E7B0}
   #checkBus.show{display:block}
   .pin.dot{width:12px;height:12px;font-size:0;border-width:1px}
-  #hudNote b{font-size:11px;letter-spacing:.1em;padding:2px 6px;border-radius:5px;color:#000;margin-right:6px}
+  #hudNote b{font-size:10px;letter-spacing:.08em;padding:2px 6px;border-radius:5px;color:#0F172A;margin-right:6px}
   #hudNote.driveway b,#hudNote.turnaround b{background:var(--amber)} #hudNote.medical b{background:var(--red);color:#fff}
   #hudNote.student b{background:var(--purple)} #hudNote.info b{background:var(--blue)}
   .hudbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-  .hudbtns button{flex:1 1 18%;min-height:40px;border-radius:10px;background:#1a2028;color:var(--mut);font-size:12px;font-weight:900;letter-spacing:.04em}
-  .hudbtns button:active{filter:brightness(1.4)}
+  .hudbtns button{flex:1 1 18%;min-height:42px;border-radius:12px;background:rgba(255,255,255,.06);color:var(--mut);font-size:11px;font-weight:650;letter-spacing:.04em}
+  .hudbtns button:active{filter:brightness(1.25)}
   body.drive, body.drive #app{width:100vw;height:100vh;height:100dvh;overflow:hidden}
-  body.drive header{display:none !important}
   body.drive #main{position:fixed;inset:0;display:block;width:100vw;height:100vh;height:100dvh}
-  body.drive #map{position:absolute !important;inset:0 !important;width:100vw !important;height:100vh !important;height:100dvh !important;flex:none}
-  body.drive #panel{display:none !important}
-  body.drive.controls-open #panel{display:flex !important;position:fixed;left:0;top:0;bottom:0;width:min(500px,94vw);z-index:1450;
-    border-right:1px solid var(--line);box-shadow:8px 0 28px rgba(0,0,0,.45)}
-  body.drive #hud{display:block;padding:8px 10px calc(10px + env(safe-area-inset-bottom, 0px));background:rgba(11,13,16,.82);border-top:0}
-  body.drive #hud .hudtop, body.drive #hudTitle, body.drive #hudPills, body.drive #hudNote, body.drive #hudHead, body.drive #checkBus{display:none !important}
-  body.drive .hudbtns{margin-top:0;flex-wrap:nowrap}
-  body.drive .hudbtns button{flex:1 1 0;min-height:46px;font-size:11px;padding:6px 4px}
+  body.drive #map{position:absolute !important;inset:0 !important;width:100vw !important;height:100vh !important;height:100dvh !important}
+  body.drive #hud, body.drive #hudDrive, body.drive .hudbtns, body.drive #parkBar, body.drive #adminBtn, body.drive #gearMenu,
+  body.drive #driveTop, body.drive #driveProg, body.drive #lineBtn, body.drive #headingBtn{display:none !important}
+  body.drive #panel{display:flex !important;position:fixed;left:0;top:calc(var(--header-h) + var(--safe-t));bottom:0;
+    width:min(320px,86vw);z-index:1400;border-radius:0 18px 18px 0}
+  body.drive.drawer-closed #panel{transform:translateX(-105%)}
+  body.drive #drawerHandle{display:block !important;z-index:1410}
+  body.drive #hud{display:none !important}
+  body.drive #hud .hudtop, body.drive #hudTitle{display:none !important}
+  body.drive #hudPills, body.drive #hudNote, body.drive #hudHead, body.drive #checkBus{display:none !important}
+  body.drive .hudbtns{display:none !important}
+  #hudManeuver{display:none;margin-top:6px;font-size:14px;font-weight:600;color:#E2E8F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hudDrive{display:none;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+  #hudVoicePill,#hudPtt,#hudPark{flex:0 0 auto;min-height:42px;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:650;background:rgba(255,255,255,.06)}
+  #hudPark{background:#F8FAFC;color:#0F172A}
+  #hudVoicePill.on{color:#A7F3D0}
   body.drive #timeAlertHud{margin-top:6px}
-  body.drive .maptools{top:calc(132px + env(safe-area-inset-top, 0px));z-index:1365}
-  body.drive .leaflet-top{top:calc(96px + env(safe-area-inset-top, 0px))}
-  body.drive .leaflet-bottom{bottom:calc(78px + env(safe-area-inset-bottom, 0px))}
-  body.drive #turnBanner.show{top:calc(64px + env(safe-area-inset-top, 0px))}
-  body.drive #dispatchBanner.show{top:calc(64px + env(safe-area-inset-top, 0px))}
+  body.drive .maptools{top:calc(var(--header-h) + 12px + var(--safe-t));right:calc(14px + var(--safe-r));z-index:1365}
+  body.drive .leaflet-top{top:calc(var(--header-h) + 8px + var(--safe-t))}
+  body.drive .leaflet-left{left:calc(336px + var(--safe-l))}
+  body.drive.drawer-closed .leaflet-left{left:calc(12px + var(--safe-l))}
+  body.drive .leaflet-bottom{bottom:calc(18px + var(--safe-b))}
+  body.drive #turnBanner.show, body.drive #dispatchBanner.show, body.drive #parentBanner.show{left:calc(332px + var(--safe-l));z-index:1450}
+  body.drive.drawer-closed #turnBanner.show, body.drive.drawer-closed #dispatchBanner.show, body.drive.drawer-closed #parentBanner.show{left:calc(12px + var(--safe-l))}
+  body.drive #turnBanner.show{top:calc(var(--header-h) + 10px + var(--safe-t))}
+  body.drive #dispatchBanner.show{top:calc(var(--header-h) + 10px + var(--safe-t))}
   body.drive #turnBanner.show ~ #dispatchBanner.show,
-  body.drive.nav-on #dispatchBanner.show{top:calc(136px + env(safe-area-inset-top, 0px))}
-  #driveTop{display:none;position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top, 0px));z-index:1350;
-    align-items:center;gap:10px;background:rgba(11,13,16,.9);border:2px solid var(--line);border-radius:14px;padding:8px 12px;overflow:hidden}
-  body.drive #driveTop{display:flex}
-  #driveProg{display:none;position:fixed;left:10px;right:10px;top:calc(50px + env(safe-area-inset-top, 0px));z-index:1351;
-    height:5px;background:#3f2e08;border-radius:99px;overflow:hidden;pointer-events:none}
-  body.drive #driveProg{display:block}
-  #driveProg > i{display:block;height:100%;width:0;background:var(--amber)}
-  #driveStop{flex:1;min-width:0;font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #driveEta{flex:0 0 auto;font-size:14px;font-weight:800;color:var(--amber)}
-  .sandboxPill{flex:0 0 auto;background:#3b2208;color:#fde68a;border:1px solid var(--amber);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900;letter-spacing:.08em}
-  .parentAlert{border-color:#f97316 !important;background:rgba(249,115,22,.18) !important}
-  .parentAlert .tag{background:#f97316 !important;color:#000 !important}
-  #parentBanner{display:none;position:fixed;left:10px;right:128px;top:calc(96px + env(safe-area-inset-top, 0px));z-index:1360;border:3px solid #f97316;background:#7c2d12;color:#fff7ed;
-    border-radius:14px;padding:10px 12px;font-weight:900}
+  body.drive.nav-on #dispatchBanner.show{top:calc(var(--header-h) + 84px + var(--safe-t))}
+  #driveTop{display:none;position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));top:calc(8px + var(--safe-t));z-index:1350;
+    align-items:center;gap:10px;background:rgba(15,23,42,.9);border:1px solid var(--line);border-radius:14px;padding:8px 12px;overflow:hidden;
+    box-shadow:var(--shadow)}
+  #driveProg{display:none;position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));top:calc(50px + var(--safe-t));z-index:1351;
+    height:3px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;pointer-events:none}
+  #driveProg > i{display:block;height:100%;width:0;background:var(--green)}
+  #driveStop{flex:1;min-width:0;font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #driveEta{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--mut)}
+  .sandboxPill,.assetPill{flex:0 0 auto;background:rgba(255,255,255,.06);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:650;letter-spacing:.04em}
+  .parentAlert{border-color:rgba(249,115,22,.55) !important;background:rgba(249,115,22,.12) !important}
+  .parentAlert .tag{background:#F97316 !important;color:#0F172A !important}
+  #parentBanner{display:none;position:fixed;left:calc(12px + var(--safe-l));right:calc(108px + var(--safe-r));top:calc(72px + var(--safe-t));z-index:1360;
+    border:1px solid rgba(249,115,22,.55);background:rgba(124,45,18,.92);color:#FFF7ED;
+    border-radius:14px;padding:10px 12px;font-weight:650}
   #parentBanner.show{display:flex;align-items:center;gap:10px}
-  #parentBanner .tag{background:#f97316;color:#000;padding:4px 8px;border-radius:8px;font-size:12px}
-  body.drive #parentBanner.show{top:calc(64px + env(safe-area-inset-top, 0px))}
-  body.drive.nav-on #parentBanner.show, body.drive #turnBanner.show ~ #parentBanner.show{top:calc(136px + env(safe-area-inset-top, 0px))}
-  #compass{display:none;position:absolute;right:10px;bottom:12px;z-index:620;width:78px;padding:8px 6px 7px;
-    background:rgba(11,13,16,.92);border:2px solid #e5e7eb;border-radius:14px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  #parentBanner .tag{background:#F97316;color:#0F172A;padding:4px 8px;border-radius:8px;font-size:11px}
+  body.drive #parentBanner.show{top:calc(var(--header-h) + 10px + var(--safe-t))}
+  body.drive.nav-on #parentBanner.show, body.drive #turnBanner.show ~ #parentBanner.show{top:calc(var(--header-h) + 84px + var(--safe-t))}
+  #compass{display:none;position:absolute;right:calc(14px + var(--safe-r));bottom:calc(16px + var(--safe-b));z-index:620;width:72px;padding:8px 6px 7px;
+    background:rgba(15,23,42,.9);border:1px solid var(--line);border-radius:16px;text-align:center;box-shadow:var(--shadow)}
   #compass.show{display:block}
-  #compassNeedle{width:0;height:0;margin:0 auto 4px;border-left:8px solid transparent;border-right:8px solid transparent;
-    border-bottom:22px solid #f87171;transform-origin:50% 70%;transition:transform .18s linear}
-  #compassCard{display:block;font-size:16px;font-weight:900;letter-spacing:.06em}
-  #compassDeg{display:block;font-size:12px;font-weight:800;color:#fde68a}
-  body.drive #compass{position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));z-index:1342}
-  body.drive #dwellHud{right:96px}
-  #runComplete{display:none;position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));z-index:1400;
-    background:#0f1720;border:3px solid var(--green);border-radius:16px;padding:16px;text-align:center}
+  #compassNeedle{width:0;height:0;margin:0 auto 4px;border-left:7px solid transparent;border-right:7px solid transparent;
+    border-bottom:18px solid #F87171;transform-origin:50% 70%;transition:transform .18s linear}
+  #compassCard{display:block;font-size:14px;font-weight:650;letter-spacing:.04em}
+  #compassDeg{display:block;font-size:11px;font-weight:600;color:var(--mut)}
+  body.drive #compass{position:fixed;right:calc(14px + var(--safe-r));bottom:calc(18px + var(--safe-b));z-index:1342}
+  body.drive #dwellHud{right:calc(98px + var(--safe-r))}
+  #runComplete{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1500;
+    width:min(420px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;text-align:center;box-shadow:var(--shadow)}
   #runComplete.show{display:block}
-  #runComplete h2{margin:0 0 8px;font-size:28px}
-  #runComplete .row{display:flex;gap:8px;margin-top:10px}
-  #runComplete .btn{flex:1;min-height:48px}
-  #voiceOut{display:none;position:fixed;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));z-index:1345;
-    background:rgba(11,13,16,.9);border:2px solid var(--blue);border-radius:12px;padding:8px 10px;font-weight:800;font-size:13px}
+  #runComplete h2{margin:0 0 8px;font-size:24px;font-weight:650;letter-spacing:-.03em}
+  #runComplete p{margin:0;color:var(--mut)}
+  #runComplete .row{display:flex;gap:8px;margin-top:16px}
+  #runComplete .btn{flex:1;min-height:46px}
+  #voiceOut{display:none;position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(86px + var(--safe-b));z-index:1345;
+    background:rgba(15,23,42,.92);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:600;font-size:13px}
   #voiceOut.show{display:block}
-  .powerTag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:900}
-  .powerTag.on{background:#14532d;color:#86efac}
-  .powerTag.off{background:#3f1d1d;color:#fecaca}
+  .powerTag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:650}
+  .powerTag.on{background:rgba(52,211,153,.16);color:#A7F3D0}
+  .powerTag.off{background:rgba(248,113,113,.16);color:#FECACA}
   #wantsBox{display:grid;gap:6px;margin:8px 0 0}
-  #wantsBox label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
-  #assetPick{display:flex;gap:8px;margin:0 0 8px;align-items:center}
-  #assetPick input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#10151d;color:#fff;padding:8px 10px;font-weight:800}
-  #assetFlexBtn{flex:0 0 auto;min-height:44px;padding:6px 10px;border-radius:12px;background:#232b35;font-weight:900;font-size:12px}
+  #wantsBox label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:550}
+  #assetPick{display:none}
+  #assetEditor{display:none;gap:8px;margin:0 0 10px;align-items:center}
+  #assetEditor.open{display:flex}
+  #assetEditor input{flex:1;min-width:0;min-height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,.55);color:#fff;padding:8px 10px;font-weight:550}
+  #assetFlexBtn{flex:0 0 auto;min-height:40px;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:650;font-size:11px}
   #toolsBtn{width:100%}
-  #toolsDrawer{display:none;margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+  #dock{max-height:min(52dvh,460px);overflow-y:auto}
+  #toolsDrawer{display:none;margin-top:4px;padding-top:4px;border-top:1px solid var(--line);max-height:min(38vh,320px);overflow:auto}
   #toolsDrawer.open{display:block}
+  @media (max-width:767px){
+    #toolsDrawer{max-height:min(32vh,260px)}
+    #dock{max-height:min(46dvh,380px)}
+  }
+  .toolSec{margin:8px 0 4px}
+  .toolSec h3{margin:0 0 6px;font-size:10px;letter-spacing:.08em;color:var(--mut);font-weight:650;text-transform:uppercase}
+  .toolPills{display:flex;flex-wrap:wrap;gap:6px}
+  .toolPills .btn,.toolSec .btn{min-height:36px;border-radius:999px;padding:6px 10px;font-size:12px}
+  .toolSec .row{margin-bottom:6px}
+  #toolsAdvanced{margin-top:6px}
+  #toolsAdvanced summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--mut);padding:6px 0}
+  #toolsAdvanced:not([open]) > :not(summary){display:none !important}
+  .sumCard{background:rgba(15,23,42,.35);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+  .sumCard .sumLine{font-size:14px;font-weight:600;line-height:1.35}
+  .sumCard .sumMeta{margin-top:4px;font-size:12px;color:var(--mut);font-weight:550}
+  .flagBadge{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:rgba(212,160,23,.16);color:#F8E7B0;font-size:10px;font-weight:650;letter-spacing:.04em}
+  .pin.flagged{box-shadow:0 0 0 2px rgba(212,160,23,.85)}
+  #flagOv{display:none;position:fixed;inset:0;z-index:2400;background:rgba(2,6,23,.62);align-items:flex-end;justify-content:center;padding:16px}
+  #flagOv.show{display:flex}
+  #flagCard{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+  #flagCard h2{margin:0 0 10px;font-size:18px}
+  .flagChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .flagChips button{min-height:36px;border-radius:999px;padding:6px 10px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12px;font-weight:650}
+  .flagChips button.on{background:rgba(212,160,23,.16);color:#F8E7B0;border-color:rgba(212,160,23,.4)}
+  #flagNote{width:100%;min-height:64px;border-radius:12px;border:1px solid var(--line);background:#0F172A;color:#F8FAFC;padding:8px 10px;margin:8px 0}
+  #geoSummary{display:none;margin:8px 0 0;font-size:13px;font-weight:650;color:var(--mut)}
+  #geoSummary.show{display:block}
+  body.drive #assetEditor{display:none !important}
+  #parkBar{display:none}
+  body.parked #parkBar{display:flex}
+  body.drive #parkBar{display:none !important}
+  #gearMenu{display:none;position:fixed;top:calc(var(--header-h) + 8px);right:12px;z-index:1600;width:min(360px,calc(100vw - 24px));
+    max-height:min(70vh,560px);overflow:auto;background:rgba(15,23,42,.96);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow)}
+  #gearMenu.open{display:block}
+  #gearMenu .row{flex-wrap:wrap}
+  #gearMenu #toolsDrawer, #gearMenu #assetEditor{display:block;max-height:none;border:0;margin:0;padding:0}
+  #gearMenu #assetEditor{display:flex;margin:8px 0}
+  #tierTimeLine{font-size:11px;font-weight:650;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;text-align:right}
+  #cabCue,#cabMic{margin-top:6px;font-size:13px;font-weight:600;color:#E2E8F0}
+  #cabMic{color:var(--mut);font-size:12px}
+  #cabMic.on{color:#A7F3D0}
+  #cabHidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #timeAlert, #checkBusDock{position:fixed;left:calc(12px + var(--safe-l));right:calc(108px + var(--safe-r));
+    bottom:calc(72px + var(--safe-b));z-index:1360}
+  body.drive #timeAlert, body.drive #checkBusDock{bottom:calc(18px + var(--safe-b))}
   #revBtn{display:none !important}
-  #speedHud{display:none;position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom, 0px));z-index:1340;
-    background:rgba(11,13,16,.88);border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:900}
+  #speedHud{display:none;position:fixed;left:calc(12px + var(--safe-l));bottom:calc(78px + var(--safe-b));z-index:1340;
+    background:rgba(15,23,42,.9);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:650}
   body.drive #speedHud.show{display:block}
-  #dwellHud{display:none;position:fixed;right:10px;bottom:calc(78px + env(safe-area-inset-bottom, 0px));z-index:1340;
-    background:rgba(11,13,16,.88);border:2px solid var(--amber);border-radius:12px;padding:8px 10px;font-weight:900;color:var(--amber)}
+  #dwellHud{display:none;position:fixed;right:calc(12px + var(--safe-r));bottom:calc(78px + var(--safe-b));z-index:1340;
+    background:rgba(15,23,42,.9);border:1px solid rgba(212,160,23,.4);border-radius:12px;padding:8px 10px;font-weight:650;color:#F8E7B0}
   body.drive #dwellHud.show{display:block}
 
   /* ---------- north-up map + banners ---------- */
   #map, #map.heading-up, body.drive #map, body.drive #map.heading-up{transform:none !important}
   #map .leaflet-control-container{transform:none !important}
-  #turnBanner,#dispatchBanner{display:none;position:fixed;left:10px;right:128px;z-index:1300;
-    border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #turnBanner,#dispatchBanner{display:none;position:fixed;left:calc(12px + var(--safe-l));right:calc(108px + var(--safe-r));z-index:1300;
+    border-radius:16px;padding:10px 12px;box-shadow:var(--shadow)}
   #turnBanner.show,#dispatchBanner.show{display:flex;align-items:center;gap:12px}
-  #turnBanner{top:calc(96px + env(safe-area-inset-top, 0px));background:#0b3b2e;border:2px solid var(--green);color:#ecfdf5}
-  #turnBanner .ticon{flex:0 0 44px;height:44px;border-radius:12px;background:#052e22;display:grid;place-items:center;font-size:26px;font-weight:900}
+  #turnBanner{top:calc(72px + var(--safe-t));background:rgba(6,46,36,.94);border:1px solid rgba(52,211,153,.35);color:#ECFDF5}
+  #turnBanner .ticon{flex:0 0 40px;height:40px;border-radius:12px;background:rgba(5,46,34,.9);display:grid;place-items:center;font-size:22px;font-weight:650}
   #turnBanner .tmain{flex:1;min-width:0}
-  #turnBanner .tstreet{font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #turnBanner .tdist{font-size:14px;font-weight:800;color:#86efac}
-  #dispatchBanner{top:calc(96px + env(safe-area-inset-top, 0px));background:#3b2208;border:2px solid var(--amber);color:#fff7ed}
-  #dispatchBanner .dmain{flex:1;min-width:0;font-size:16px;font-weight:800;line-height:1.25}
-  #dispatchBanner button{flex:0 0 auto;min-height:40px;padding:6px 12px;border-radius:10px;background:#1a2028;font-weight:900;font-size:12px}
+  #turnBanner .tstreet{font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #turnBanner .tdist{font-size:13px;font-weight:600;color:#A7F3D0;font-variant-numeric:tabular-nums}
+  #dispatchBanner{top:calc(72px + var(--safe-t));background:rgba(59,34,8,.94);border:1px solid rgba(212,160,23,.4);color:#FFF7ED}
+  #dispatchBanner .dmain{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.3}
+  #dispatchBanner button{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:10px;background:rgba(15,23,42,.7);font-weight:650;font-size:12px}
   #stagingOv img{max-width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:12px}
   .schoolBits{display:grid;gap:6px;margin:8px 0}
-  .schoolBits .sb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:800}
-  .schoolBits .sb span{display:block;font-size:11px;letter-spacing:.08em;color:var(--mut)}
-  .comboTag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;background:#1e3a5f;color:#93c5fd;font-size:12px;font-weight:900}
+  .schoolBits .sb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:550}
+  .schoolBits .sb span{display:block;font-size:10px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+  .comboTag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(125,211,252,.12);color:#BAE6FD;font-size:11px;font-weight:650}
 
-  /* ---------- layout ---------- */
-  #main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
-  #map{flex:0 0 34%;background:#0f1216;position:relative;overflow:hidden}
-  #main > .maptools{z-index:600}
-  #panel{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);position:relative}
-  #card{flex:1;overflow-y:auto;padding:14px 14px 8px}
-  @media (min-width:900px){
-    #main{flex-direction:row-reverse}
-    #map{flex:1}
-    #panel{flex:0 0 500px;border-right:1px solid var(--line)}
-    body.drive #main{display:block !important;flex-direction:unset}
-    body.drive #map{flex:none !important}
-    body.drive #panel{flex:none !important}
+  /* ---------- layout: map always fills the viewport ---------- */
+  #main{position:absolute;inset:0}
+  #map{position:absolute;inset:0;background:#E8EEF4;overflow:hidden}
+  #main > .maptools{z-index:700}
+  #panel{position:absolute;z-index:820;display:flex;flex-direction:column;background:rgba(30,41,59,.96);
+    backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+  #drawerHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:8px 12px 0}
+  #drawerHead .assetPill{cursor:default}
+  #sheetHandle{display:none;width:42px;height:4px;border-radius:99px;background:rgba(255,255,255,.28);margin:8px auto 0}
+  #drawerHandle{position:absolute;z-index:830;width:28px;height:56px;border-radius:0 12px 12px 0;
+    background:rgba(30,41,59,.94);border:1px solid var(--line);border-left:0;color:var(--mut);font-size:16px;
+    top:calc(50% - 28px)}
+  #card{flex:1;overflow-y:auto;padding:6px 12px 8px}
+  #emptyCard{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    min-height:220px;padding:28px 18px;gap:8px}
+  #emptyCard h2{margin:0;font-size:22px;font-weight:650;letter-spacing:-.03em}
+  #emptyCard p{margin:0 0 8px;color:var(--mut);font-size:14px;line-height:1.45;max-width:28ch}
+  body.no-route #dock, body.no-route #drawerHead, body.no-route #assetEditor{display:none !important}
+
+  @media (min-width:1024px){
+    #panel{left:0;top:calc(var(--header-h) + var(--safe-t));bottom:0;width:320px;border-radius:0 18px 18px 0;border-left:0}
+    #drawerHandle{left:320px;top:calc(50% - 28px)}
+    body.drawer-closed #panel{transform:translateX(-104%)}
+    body.drawer-closed #drawerHandle{left:0}
+    #map{}
+    .maptools{top:calc(var(--header-h) + 14px + var(--safe-t));right:calc(16px + var(--safe-r))}
+    .leaflet-top{top:calc(var(--header-h) + 8px + var(--safe-t))}
+    .leaflet-left{left:calc(336px + var(--safe-l))}
+    body.drawer-closed .leaflet-left{left:calc(12px + var(--safe-l))}
+    #compass{bottom:calc(18px + var(--safe-b))}
   }
+  @media (min-width:768px) and (max-width:1023px){
+    #panel{left:0;top:calc(var(--header-h) + var(--safe-t));bottom:0;width:min(320px,78vw);border-radius:0 18px 18px 0}
+    #drawerHandle{left:min(320px,78vw);top:calc(50% - 28px)}
+    body.drawer-closed #panel{transform:translateX(-105%)}
+    body.drawer-closed #drawerHandle{left:0}
+    .maptools{top:calc(var(--header-h) + 12px + var(--safe-t));right:calc(14px + var(--safe-r))}
+    .leaflet-top{top:calc(var(--header-h) + 8px + var(--safe-t))}
+    .leaflet-left{left:calc(12px + var(--safe-l))}
+    body.drawer-closed .maptools{right:calc(14px + var(--safe-r))}
+  }
+  @media (max-width:767px){
+    #panel{left:0;right:auto;top:calc(var(--header-h) + var(--safe-t));bottom:0;width:min(300px,86vw);
+      height:auto;border-radius:0 18px 18px 0}
+    #card{min-height:64px}
+    #sheetHandle{display:none}
+    #drawerHandle{display:block}
+    body.drawer-closed #panel, body.sheet-collapsed #panel{transform:translateX(-105%);height:auto}
+    body.drawer-closed #drawerHandle, body.sheet-collapsed #drawerHandle{left:0;display:block}
+    .maptools{top:calc(var(--header-h) + 10px + var(--safe-t));right:calc(12px + var(--safe-r))}
+    .leaflet-top{top:calc(var(--header-h) + 6px + var(--safe-t))}
+    .leaflet-left{left:calc(10px + var(--safe-l))}
+    body:not(.drawer-closed) .leaflet-left{left:calc(min(300px,86vw) + 8px + var(--safe-l))}
+    .leaflet-bottom{bottom:calc(72px + var(--safe-b))}
+    #compass{bottom:calc(72px + var(--safe-b));right:calc(12px + var(--safe-r))}
+    #turnBanner,#dispatchBanner,#parentBanner{right:calc(96px + var(--safe-r))}
+  }
+  body.drive #drawerHandle{display:block !important}
 
   /* ---------- stop card ---------- */
-  .kicker{font-size:15px;font-weight:800;letter-spacing:.08em;color:var(--amber);text-transform:uppercase}
-  .title{font-size:clamp(28px,7vw,38px);font-weight:900;line-height:1.1;margin:4px 0 2px}
-  .town{font-size:17px;color:var(--mut);font-weight:600}
-  .stats{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin:14px 0}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
-  .stat .lbl{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
-  .stat .big{font-size:clamp(40px,11vw,56px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
-  .stat .big small{font-size:.4em;font-weight:800;color:var(--mut);margin-left:6px}
-  .stat .subtxt{font-size:13px;color:var(--mut);font-weight:600;min-height:16px}
+  .kicker{font-size:11px;font-weight:650;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+  .title{font-size:clamp(22px,5.4vw,30px);font-weight:650;line-height:1.12;margin:4px 0 2px;letter-spacing:-.03em}
+  .town{font-size:14px;color:var(--mut);font-weight:500}
+  .stats{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin:12px 0}
+  .stat{background:rgba(15,23,42,.35);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .stat .lbl{font-size:10px;font-weight:650;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+  .stat .big{font-size:clamp(28px,8vw,40px);font-weight:650;line-height:1.05;letter-spacing:-.03em}
+  .stat .big small{font-size:.42em;font-weight:600;color:var(--mut);margin-left:6px}
+  .stat .subtxt{font-size:12px;color:var(--mut);font-weight:500;min-height:16px}
   .stats.three{grid-template-columns:1.2fr 1fr 1fr}
   .stats.three .stat{padding:10px}
-  .stats.three .big{font-size:clamp(32px,9vw,44px)}
-  #distStat.near{border-color:var(--green)}
+  .stats.three .big{font-size:clamp(24px,7vw,34px)}
+  #distStat.near{border-color:rgba(52,211,153,.45)}
   #distStat.near .big{color:var(--green)}
-  .stat.pick .big{color:var(--amber)}
+  .stat.pick .big{color:#F8E7B0}
   .stat.drop .big{color:var(--blue)}
+  details.fold{border:1px solid var(--line);border-radius:14px;background:rgba(15,23,42,.28);margin:0 0 8px;padding:0 12px}
+  details.fold summary{cursor:pointer;list-style:none;padding:10px 0;font-size:12px;font-weight:650;letter-spacing:.06em;color:var(--mut);text-transform:uppercase}
+  details.fold summary::-webkit-details-marker{display:none}
+  details.fold[open]{padding-bottom:10px}
 
-  .banner{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin:0 0 10px;
-    border:2px solid;background:rgba(255,255,255,.04)}
-  .banner .tag{flex:0 0 auto;font-size:12px;font-weight:900;letter-spacing:.1em;padding:4px 8px;border-radius:6px;color:#000;margin-top:2px}
-  .banner .txt{font-size:19px;font-weight:700;line-height:1.25}
-  .banner.driveway{border-color:var(--amber)} .banner.driveway .tag{background:var(--amber)}
-  .banner.turnaround{border-color:var(--amber);background:rgba(251,191,36,.14)}
+  .banner{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:10px 12px;margin:0 0 8px;
+    border:1px solid;background:rgba(255,255,255,.03)}
+  .banner .tag{flex:0 0 auto;font-size:10px;font-weight:650;letter-spacing:.08em;padding:4px 7px;border-radius:6px;color:#0F172A;margin-top:2px}
+  .banner .txt{font-size:14px;font-weight:550;line-height:1.3}
+  .banner.driveway{border-color:rgba(212,160,23,.4)} .banner.driveway .tag{background:var(--amber)}
+  .banner.turnaround{border-color:rgba(212,160,23,.35);background:rgba(212,160,23,.08)}
   .banner.turnaround .tag{background:var(--amber)}
-  .banner.medical{border-color:var(--red);background:rgba(239,68,68,.12)} .banner.medical .tag{background:var(--red);color:#fff}
-  .banner.student{border-color:var(--purple)} .banner.student .tag{background:var(--purple)}
-  .banner.info{border-color:var(--blue)} .banner.info .tag{background:var(--blue)}
+  .banner.medical{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)} .banner.medical .tag{background:var(--red);color:#fff}
+  .banner.student{border-color:rgba(196,181,253,.35)} .banner.student .tag{background:var(--purple)}
+  .banner.info{border-color:rgba(125,211,252,.3)} .banner.info .tag{background:var(--blue)}
 
-  .riders{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
-  .riders .lbl{display:flex;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-  .chip{background:#232b35;border-radius:999px;padding:6px 14px;font-size:20px;font-weight:800}
-  .riders.revealed{border-color:var(--green)}
-  .riders.revealed .chip{background:rgba(34,197,94,.18);color:#bbf7d0}
-  .rbar{height:4px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden;display:none}
+  .riders{background:rgba(15,23,42,.28);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+  .riders .lbl{display:flex;justify-content:space-between;font-size:10px;font-weight:650;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{background:rgba(255,255,255,.06);border-radius:999px;padding:5px 10px;font-size:14px;font-weight:600}
+  .riders.revealed{border-color:rgba(52,211,153,.35)}
+  .riders.revealed .chip{background:rgba(52,211,153,.14);color:#D1FAE5}
+  .rbar{height:3px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden;display:none}
   .riders.revealed .rbar{display:block}
   .rbar i{display:block;height:100%;background:var(--green);width:100%}
 
-  .complete{text-align:center;padding:30px 6px}
-  .complete .check{font-size:80px;color:var(--green);line-height:1}
-  .complete h2{font-size:34px;margin:10px 0 6px}
-  .complete p{color:var(--mut);font-size:18px;margin:0 0 20px}
+  .complete{text-align:center;padding:24px 6px}
+  .complete .check{font-size:42px;color:var(--green);line-height:1}
+  .complete h2{font-size:24px;margin:8px 0 6px;font-weight:650;letter-spacing:-.03em}
+  .complete p{color:var(--mut);font-size:14px;margin:0 0 16px}
 
   /* ---------- dock ---------- */
-  #dock{flex:0 0 auto;padding:8px 14px calc(16px + env(safe-area-inset-bottom, 0px));border-top:1px solid var(--line);background:var(--panel)}
+  #dock{flex:0 0 auto;padding:8px 12px calc(12px + var(--safe-b));border-top:1px solid var(--line);background:rgba(15,23,42,.35)}
+  #parkBar{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--safe-b));z-index:1500;gap:8px;align-items:center;flex-wrap:wrap;
+    background:rgba(15,23,42,.94);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:var(--shadow)}
+  #parkBar .btn{min-height:40px;font-size:12px}
+  @media (min-width:768px){
+    body.parked:not(.drawer-closed) #parkBar{left:calc(332px + var(--safe-l))}
+    body.parked #panel{bottom:0}
+  }
+  @media (max-width:767px){
+    body.parked #panel{bottom:calc(64px + var(--safe-b))}
+  }
   .row{display:flex;gap:8px;margin-bottom:8px}
   .row:last-child{margin-bottom:0}
-  .btn{flex:1;border-radius:14px;background:#232b35;font-weight:900;letter-spacing:.04em;min-height:48px;padding:6px 8px;font-size:15px}
-  .btn.big{min-height:68px;font-size:22px}
-  .btn.next{flex:2;background:var(--amber);color:#000}
-  .btn.on{background:var(--green);color:#000}
-  .btn.warn{background:var(--blue);color:#000}
+  .btn{flex:1;border-radius:12px;background:rgba(255,255,255,.06);font-weight:650;letter-spacing:.03em;min-height:44px;padding:6px 8px;font-size:13px}
+  .btn.big{min-height:52px;font-size:15px}
+  .btn.next{flex:2;background:var(--green);color:#06281C}
+  .btn.on{background:rgba(52,211,153,.2);color:#D1FAE5;border:1px solid rgba(52,211,153,.35)}
+  .btn.warn{background:rgba(125,211,252,.16);color:#E0F2FE}
   .btn.wide{flex:2}
-  .btn:active:not(:disabled){filter:brightness(1.25)}
+  .btn.primary{background:var(--txt);color:#0F172A}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--mut)}
+  .btn:active:not(:disabled){filter:brightness(1.12)}
 
   /* ---------- arrival flash ---------- */
   #flash{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;
-    background:var(--green);color:#00170a;text-align:center;padding:20px}
+    background:rgba(6,78,59,.92);color:#ECFDF5;text-align:center;padding:20px}
   #flash.show{display:flex;animation:pop .25s ease-out}
-  #flash b{font-size:clamp(44px,12vw,68px);font-weight:900}
-  #flash span{font-size:24px;font-weight:800}
+  #flash b{font-size:clamp(36px,10vw,56px);font-weight:650}
+  #flash span{font-size:18px;font-weight:550}
   @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
 
   /* ---------- status pills over map ---------- */
-  .maptools{position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:8px}
-  .mt{background:rgba(11,13,16,.88);border:1px solid var(--line);border-radius:10px;font-weight:800;font-size:13px;padding:8px 12px}
-  #recenter{display:none;font-size:18px}
+  .maptools{position:absolute;right:calc(14px + var(--safe-r));top:calc(var(--header-h) + 12px + var(--safe-t));z-index:700;display:flex;flex-direction:column;gap:8px}
+  .mt{background:rgba(15,23,42,.88);border:1px solid var(--line);border-radius:12px;font-weight:650;font-size:11px;letter-spacing:.04em;padding:8px 10px;min-width:78px;text-align:center}
+  #recenter{display:none;font-size:16px}
   #gpsPill.ok{color:var(--green)} #gpsPill.bad{color:var(--red)} #gpsPill.sim{color:var(--blue)}
   #timeAlert,#timeAlertHud{display:none;align-items:center;gap:10px;flex-wrap:wrap}
   #timeAlert.show,#timeAlertHud.show{display:flex}
   #timeAlert{margin:8px 0 0}
-  #timeAlertHud{margin-top:6px;border:2px solid var(--amber);background:rgba(251,191,36,.14);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:800;color:#fde68a}
-  #timeAlert .dismiss,#timeAlertHud .dismiss{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:8px;background:#1a2028;font-weight:900;font-size:12px}
+  #timeAlertHud{margin-top:6px;border:1px solid rgba(212,160,23,.4);background:rgba(212,160,23,.1);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;color:#F8E7B0}
+  #timeAlert .dismiss,#timeAlertHud .dismiss{flex:0 0 auto;min-height:32px;padding:6px 12px;border-radius:8px;background:rgba(15,23,42,.55);font-weight:650;font-size:11px}
 
   /* ---------- overlays ---------- */
-  .overlay{position:fixed;inset:0;z-index:2000;background:var(--bg);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom, 0px)}
+  .overlay{position:fixed;inset:0;z-index:2000;background:var(--bg);display:none;flex-direction:column;padding-bottom:var(--safe-b)}
   .overlay.show{display:flex}
-  .ohead{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid var(--line)}
-  .ohead h2{margin:0;font-size:22px}
-  .olist{flex:1;overflow-y:auto;padding:12px 14px}
-  .srow{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
-  .srow.cur{border-color:var(--amber)}
-  .srow.served{border-color:rgba(22,163,74,.55);opacity:.85}
-  .srow.skipped{border-color:rgba(220,38,38,.7);opacity:.9}
-  .srow .badge{font-size:11px;font-weight:900;letter-spacing:.06em;padding:2px 7px;border-radius:6px;margin-left:6px}
-  .srow .badge.served{background:rgba(22,163,74,.25);color:#86efac}
-  .srow .badge.skipped{background:rgba(220,38,38,.28);color:#fecaca}
-  .num{flex:0 0 40px;height:40px;border-radius:50%;background:#3b82f6;display:grid;place-items:center;font-weight:900;font-size:18px}
-  .srow.cur .num{background:var(--amber);color:#000}
-  .srow.served .num{background:#16a34a;color:#fff}
-  .srow.skipped .num{background:#dc2626;color:#fff}
-  .logrow{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}
-  .logrow b{font-weight:900}
-  .logrow .ok{color:#86efac} .logrow .bad{color:#fde68a}
+  .ohead{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .ohead h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.02em}
+  .olist{flex:1;overflow:auto;padding:16px 18px 24px}
+  .srow{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
+  .srow.cur{border-color:rgba(212,160,23,.5)}
+  .srow.served{border-color:rgba(52,211,153,.35);opacity:.9}
+  .srow.skipped{border-color:rgba(248,113,113,.4);opacity:.92}
+  .srow .badge{font-size:10px;font-weight:650;letter-spacing:.06em;padding:2px 7px;border-radius:999px;margin-left:6px}
+  .srow .badge.served{background:rgba(52,211,153,.16);color:#A7F3D0}
+  .srow .badge.skipped{background:rgba(248,113,113,.16);color:#FECACA}
+  .num{flex:0 0 36px;height:36px;border-radius:50%;background:#334155;display:grid;place-items:center;font-weight:650;font-size:14px}
+  .srow.cur .num{background:var(--amber);color:#0F172A}
+  .srow.served .num{background:#059669;color:#fff}
+  .srow.skipped .num{background:#DC2626;color:#fff}
+  .logrow{display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px}
+  .logrow b{font-weight:650}
+  .logrow .ok{color:#A7F3D0} .logrow .bad{color:#F8E7B0}
   .logsum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-  .logsum span{background:#1a2028;border-radius:10px;padding:8px 12px;font-weight:800;font-size:14px}
+  .logsum span{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:550;font-size:13px}
   .sinfo{flex:1;min-width:0}
-  .sinfo .t{font-size:19px;font-weight:800}
-  .sinfo .m{font-size:14px;color:var(--mut);font-weight:600;margin-top:2px}
-  .sinfo .n{font-size:14px;margin-top:6px;font-weight:700}
-  .sinfo .n.driveway,.sinfo .n.turnaround{color:var(--amber)} .sinfo .n.medical{color:#fca5a5} .sinfo .n.student{color:var(--purple)} .sinfo .n.info{color:var(--blue)}
-  .ofoot{padding:10px 14px calc(16px + env(safe-area-inset-bottom, 0px));border-top:1px solid var(--line);display:flex;gap:8px}
+  .sinfo .t{font-size:16px;font-weight:650}
+  .sinfo .m{font-size:13px;color:var(--mut);font-weight:500;margin-top:2px}
+  .sinfo .n{font-size:13px;margin-top:6px;font-weight:550}
+  .sinfo .n.driveway,.sinfo .n.turnaround{color:#F8E7B0} .sinfo .n.medical{color:#FECACA} .sinfo .n.student{color:var(--purple)} .sinfo .n.info{color:var(--blue)}
+  .ofoot{padding:12px 18px calc(14px + var(--safe-b));border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
 
-  #pinOv{align-items:center;justify-content:center;background:rgba(0,0,0,.88)}
-  .pinbox{width:min(340px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;text-align:center}
-  .pinbox h3{margin:0 0 4px;font-size:22px}
-  .pinbox p{margin:0 0 14px;color:var(--mut);font-size:14px}
+  #pinOv{align-items:center;justify-content:center;background:rgba(2,6,23,.78)}
+  .pinbox{width:min(340px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center;box-shadow:var(--shadow)}
+  .pinbox h3{margin:0 0 4px;font-size:20px;font-weight:650}
+  .pinbox p{margin:0 0 14px;color:var(--mut);font-size:13px}
   .dots{display:flex;justify-content:center;gap:14px;margin-bottom:16px}
-  .dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mut)}
+  .dots i{width:14px;height:14px;border-radius:50%;border:1px solid var(--mut)}
   .dots i.f{background:var(--txt);border-color:var(--txt)}
   .dots.shake{animation:shake .35s}
   .dots.shake i{border-color:var(--red)}
   @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .pad button{height:62px;border-radius:14px;background:#232b35;font-size:26px;font-weight:800}
-  .pad button.f{font-size:15px;background:transparent;color:var(--mut)}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .pad button{height:56px;border-radius:14px;background:rgba(255,255,255,.06);font-size:22px;font-weight:600}
+  .pad button.f{font-size:13px;background:transparent;color:var(--mut)}
 
   /* ---------- admin ---------- */
   .hrow .right{display:flex;align-items:center;gap:10px}
-  .gear{flex:0 0 auto;background:#232b35;border-radius:10px;width:42px;height:36px;font-size:20px;line-height:1;padding:0}
-  .asec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
-  .asec h3{margin:0 0 4px;font-size:18px}
-  .hint{color:var(--mut);font-size:13px;margin:0 0 10px;line-height:1.4}
+  .gear{flex:0 0 auto;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;width:36px;height:32px;font-size:16px;line-height:1;padding:0}
+  #adminOv .olist{padding:18px 20px 28px}
+  .asec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+  .asec h3{margin:0 0 6px;font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .hint{color:var(--mut);font-size:13px;margin:0 0 12px;line-height:1.45;font-weight:450}
   .arow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
-  .filebtn{display:grid;place-items:center;text-align:center;cursor:pointer;flex:0 0 auto;padding:6px 18px}
-  .status{font-size:14px;font-weight:700;color:var(--blue);min-height:20px;margin-bottom:8px;word-break:break-word;white-space:pre-line}
+  .filebtn{display:grid;place-items:center;text-align:center;cursor:pointer;flex:0 0 auto;padding:8px 14px}
+  .status{font-size:13px;font-weight:550;color:var(--blue);min-height:20px;margin-bottom:8px;word-break:break-word;white-space:pre-line}
   .status.err{color:var(--red)} .status.ok{color:var(--green)}
-  #adminOv textarea,#adminOv input[type=text],#adminOv select{background:#0f1318;color:#fff;border:1px solid var(--line);
-    border-radius:8px;font:inherit;font-size:14px;padding:6px 8px;width:100%}
-  #rawText{min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:13px;margin-bottom:10px}
-  .twrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
-  #vt{border-collapse:collapse;min-width:1400px;width:100%}
-  #vt th{font-size:11px;letter-spacing:.08em;color:var(--mut);text-align:left;padding:8px;background:#0f1318}
-  #vt td{padding:6px;vertical-align:top;border-top:1px solid var(--line)}
-  #vt td.n{font-weight:900;color:var(--amber);padding-top:12px}
-  #vt textarea{min-height:68px;resize:vertical}
-  #vt input.bad{border-color:var(--amber)!important;background:rgba(251,191,36,.12)!important}
+  #adminOv textarea,#adminOv input[type=text],#adminOv select{background:#0F172A;color:#F8FAFC;border:1px solid var(--line);
+    border-radius:10px;font:inherit;font-size:13px;font-weight:450;padding:8px 10px;width:100%}
+  #rawText{min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:12px;margin-bottom:10px}
+  .twrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin:12px 0;max-height:min(52vh,520px);background:#0F172A}
+  #vt{border-collapse:separate;border-spacing:0;min-width:1420px;width:100%}
+  #vt th{position:sticky;top:0;z-index:2;font-size:10px;letter-spacing:.08em;color:var(--mut);text-align:left;padding:10px 8px;background:#152033;font-weight:650}
+  #vt td{padding:8px;vertical-align:top;border-top:1px solid var(--line)}
+  #vt tbody tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+  #vt tbody tr.jump td{outline:1px solid rgba(212,160,23,.55);background:rgba(212,160,23,.08)}
+  #vt td.n{font-weight:650;color:var(--mut);padding-top:14px;font-variant-numeric:tabular-nums}
+  #vt textarea{min-height:64px;resize:vertical}
+  #vt input.bad{border-color:rgba(212,160,23,.7)!important;background:rgba(212,160,23,.08)!important}
   .racts{display:flex;flex-direction:column;gap:4px}
-  .racts button{background:#232b35;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:800;min-width:40px}
-  .racts button.del{color:#fca5a5}
-  .abadge{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:#232b35;color:var(--mut)}
-  .abadge.saved{background:rgba(34,197,94,.18);color:#bbf7d0}
-  .btn.danger{background:#3b1d1d;color:#fca5a5}
-  #adminOv .ofoot .btn{min-height:54px}
+  .racts button{background:rgba(255,255,255,.06);border-radius:8px;padding:6px 8px;font-size:13px;font-weight:600;min-width:36px}
+  .racts button.del{color:#FECACA}
+  .abadge{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mut)}
+  .abadge.saved{background:rgba(52,211,153,.14);color:#A7F3D0}
+  .btn.danger{background:transparent;color:#FECACA;border:1px solid rgba(248,113,113,.35)}
+  #adminOv .ofoot .btn{min-height:46px}
+  #adminOv .btn.next, #saveRouteBtn{background:var(--txt);color:#0F172A}
+  #geoReport{display:none;margin:10px 0 0}
+  #geoReport.show{display:grid;gap:10px}
+  .geoGroup h4{margin:0 0 6px;font-size:11px;letter-spacing:.08em;color:var(--mut);font-weight:650}
+  .geoPills{display:flex;flex-wrap:wrap;gap:6px}
+  .geoPill{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:550;cursor:pointer}
+  .geoPill.exact{border-color:rgba(52,211,153,.35);color:#A7F3D0}
+  .geoPill.review{border-color:rgba(212,160,23,.4);color:#F8E7B0}
+  .geoPill.action{border-color:rgba(248,113,113,.4);color:#FECACA}
   #pickBar{position:fixed;left:0;right:0;top:0;z-index:2500;display:none;align-items:center;justify-content:space-between;gap:10px;
-    background:var(--amber);color:#000;padding:10px 14px;font-weight:900;font-size:16px}
+    background:#0F172A;color:#F8FAFC;padding:12px 16px;font-weight:650;font-size:14px;border-bottom:1px solid var(--line)}
   #pickBar.show{display:flex}
-  #pickBar button{background:#000;color:#fff;border-radius:10px;padding:8px 14px;font-weight:900}
+  #pickBar button{background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:8px 14px;font-weight:650}
   body.picking #map{cursor:crosshair}
 
+  /* ---------- modal ---------- */
+  #appModal{position:fixed;inset:0;z-index:4000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.62)}
+  #appModal.show{display:flex}
+  #appModal .mbox{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+  #appModal h3{margin:0 0 8px;font-size:18px;font-weight:650;letter-spacing:-.02em}
+  #appModal p{margin:0 0 14px;color:var(--mut);font-size:14px;line-height:1.45;white-space:pre-line}
+  #appModal input{width:100%;min-height:42px;margin:0 0 14px;border-radius:12px;border:1px solid var(--line);background:#0F172A;padding:8px 10px}
+  #appModal .row{margin:0}
+
   /* ---------- map markers ---------- */
-  .pin{width:32px;height:32px;border-radius:50%;background:#3b82f6;color:#fff;border:2px solid #fff;
-    display:grid;place-items:center;font:900 15px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.6)}
-  .pin.served{background:#16a34a;color:#fff;border-color:#bbf7d0}
-  .pin.skipped{background:#dc2626;color:#fff;border-color:#fecaca}
-  .pin.cur{background:var(--amber);color:#000;width:38px;height:38px;font-size:18px;animation:pulse 1.6s infinite}
-  .pin.ta{background:#b45309;color:#fff;border-color:var(--amber);font-size:16px}
-  .pin.ta.cur{background:var(--amber);color:#000;animation:pulse 1.6s infinite}
-  .pin.ta.served{background:#16a34a;border-color:#bbf7d0}
-  .pin.ta.skipped{background:#dc2626;color:#fff;border-color:#fecaca}
-  .pin.dep{background:#334155;color:#e2e8f0;border-color:#94a3b8;border-radius:8px;font-size:11px;letter-spacing:.02em}
-  .pin.dep.cur{background:var(--amber);color:#000;animation:pulse 1.6s infinite}
-  .pin.dep.served{background:#16a34a;border-color:#bbf7d0}
-  .pin.dep.skipped{background:#dc2626;color:#fff;border-color:#fecaca}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(251,191,36,.7)}100%{box-shadow:0 0 0 18px rgba(251,191,36,0)}}
-  .drv{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:22px solid #22d3ee;
-    filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px rgba(34,211,238,.55));transform-origin:50% 70%}
-  .leaflet-container{background:#dbe4ee;font-family:inherit}
-  body.map-dark .leaflet-container{background:#0f1216}
-  /* Dark mode: charcoal look from standard OSM tiles — no third-party basemap key. */
-  body.map-dark .leaflet-tile-pane{filter:brightness(0.65) invert(1) contrast(1.1) hue-rotate(180deg) saturate(0.5)}
-  body:not(.map-dark) .leaflet-tile-pane{filter:none}
-  .diag{display:none;border:2px solid var(--red);background:rgba(239,68,68,.1);border-radius:12px;padding:12px;margin:0 0 10px;font-size:15px;font-weight:700;line-height:1.4}
+  .pin{width:30px;height:30px;border-radius:50%;background:#334155;color:#F8FAFC;border:1px solid rgba(255,255,255,.7);
+    display:grid;place-items:center;font:650 13px Inter,sans-serif;box-shadow:0 2px 8px rgba(15,23,42,.28)}
+  .pin.served{background:#059669;color:#fff;border-color:#A7F3D0}
+  .pin.skipped{background:#DC2626;color:#fff;border-color:#FECACA}
+  .pin.cur{background:var(--amber);color:#0F172A;width:36px;height:36px;font-size:15px;animation:pulse 1.8s infinite}
+  .pin.ta{background:#92400E;color:#fff;border-color:#F8E7B0;font-size:14px}
+  .pin.ta.cur{background:var(--amber);color:#0F172A;animation:pulse 1.8s infinite}
+  .pin.ta.served{background:#059669;border-color:#A7F3D0}
+  .pin.ta.skipped{background:#DC2626;color:#fff;border-color:#FECACA}
+  .pin.dep{background:#1E293B;color:#E2E8F0;border-color:#94A3B8;border-radius:8px;font-size:10px;letter-spacing:.04em}
+  .pin.dep.cur{background:var(--amber);color:#0F172A;animation:pulse 1.8s infinite}
+  .pin.dep.served{background:#059669;border-color:#A7F3D0}
+  .pin.dep.skipped{background:#DC2626;color:#fff;border-color:#FECACA}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(212,160,23,.45)}100%{box-shadow:0 0 0 14px rgba(212,160,23,0)}}
+  .drv{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:20px solid #38BDF8;
+    filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px rgba(56,189,248,.45));transform-origin:50% 70%}
+  .leaflet-container{background:#E8EEF4;font-family:inherit}
+  body.map-dark .leaflet-container{background:#0F172A}
+  body.map-fallback .leaflet-container{background:#E8EEF4}
+  body.map-dark.map-fallback .leaflet-container{background:#1E293B}
+  .diag{display:none;border:1px solid rgba(248,113,113,.4);background:rgba(248,113,113,.08);border-radius:12px;padding:12px;margin:0 0 10px;font-size:13px;font-weight:550;line-height:1.4}
   .diag.show{display:block}
-  .diag pre{margin:8px 0 0;font:12px/1.4 ui-monospace,Consolas,monospace;font-weight:400;color:#fca5a5;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:auto}
-  #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:3000;background:var(--green);color:#00170a;
-    font-weight:900;font-size:17px;padding:14px 22px;border-radius:14px;display:none;max-width:92vw;text-align:center}
+  .diag pre{margin:8px 0 0;font:12px/1.4 ui-monospace,Consolas,monospace;font-weight:400;color:#FECACA;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:auto}
+  #toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);z-index:3000;background:var(--panel);color:var(--txt);
+    border:1px solid var(--line);font-weight:600;font-size:14px;padding:12px 16px;border-radius:14px;display:none;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
   #toast.show{display:block}
-  .leaflet-control-attribution{background:rgba(255,255,255,.75)!important;color:#475569!important;font-size:10px}
-  .leaflet-control-attribution a{color:#1d4ed8!important}
-  body.map-dark .leaflet-control-attribution{background:rgba(11,13,16,.7)!important;color:#7b8794!important}
-  body.map-dark .leaflet-control-attribution a{color:#9aa6b2!important}
-  .leaflet-bar a{background:#fff;color:#0f172a;border-color:#cbd5e1}
-  body.map-dark .leaflet-bar a{background:#12161b;color:#fff;border-color:var(--line)}
+  .leaflet-control-attribution{background:rgba(255,255,255,.72)!important;color:#475569!important;font-size:10px}
+  .leaflet-control-attribution a{color:#1D4ED8!important}
+  body.map-dark .leaflet-control-attribution{background:rgba(15,23,42,.72)!important;color:#94A3B8!important}
+  body.map-dark .leaflet-control-attribution a{color:#CBD5E1!important}
+  .leaflet-bar{border:1px solid var(--line)!important;box-shadow:var(--shadow)!important;border-radius:12px!important;overflow:hidden}
+  .leaflet-bar a{background:rgba(15,23,42,.9)!important;color:#F8FAFC!important;border-color:var(--line)!important;width:34px!important;height:34px!important;line-height:34px!important}
+  body:not(.map-dark) .leaflet-bar a{background:rgba(255,255,255,.92)!important;color:#0F172A!important}
+  .leaflet-control-zoom{margin-top:0}
 </style>
 </head>
 <body>
@@ -371,7 +530,7 @@
       <div class="rname" id="rname"></div>
       <div class="right">
         <div class="progress-txt" id="progTxt"></div>
-        <button class="gear" id="adminBtn" title="Admin: import route" aria-label="Admin">&#9881;</button>
+        <button class="gear" id="adminBtn" title="Parked tools and admin" aria-label="Parked tools">&#9881;</button>
       </div>
     </div>
     <div class="bar"><i id="progBar"></i></div>
@@ -382,84 +541,119 @@
     <div id="map"></div>
     <div class="maptools">
       <div class="mt" id="gpsPill">GPS OFF</div>
-      <button class="mt" id="lineBtn" title="Show or hide the route line">LINE ON</button>
-      <button class="mt" id="headingBtn" title="Map is locked North-Up. The bus marker and compass show direction of travel.">NORTH UP</button>
-      <button class="mt" id="recenter" title="Re-center">&#9678;</button>
+      <button class="mt" id="lineBtn">LINE ON</button>
+      <button class="mt" id="headingBtn">NORTH UP</button>
+      <button class="mt" id="recenter" aria-label="Re-center">&#9678;</button>
     </div>
     <div id="compass" aria-label="Compass"><div id="compassNeedle"></div><b id="compassCard">N</b><span id="compassDeg">000°</span></div>
+    <button type="button" id="drawerHandle" aria-label="Toggle route panel">&#9776;</button>
     <div id="panel">
+      <div id="sheetHandle" aria-hidden="true"></div>
+      <div id="drawerHead">
+        <span class="assetPill" id="assetPill">UNASSIGNED / FLEX</span>
+        <div id="tierTimeLine">AM · MIDDLE SCHOOL</div>
+      </div>
+      <div id="assetPick" hidden></div>
       <div id="card"></div>
       <div id="dock">
-        <div id="assetPick">
-          <input id="assetIdIn" list="assetList" placeholder="Asset ID (e.g. A 1748)" aria-label="Fleet asset ID">
-          <datalist id="assetList"><option value="A 1748"></option></datalist>
-          <button type="button" id="assetFlexBtn" title="Run this session without a assigned bus">UNASSIGNED / FLEX</button>
-        </div>
-        <div class="row">
-          <button class="btn big" id="driveBtn" style="background:var(--green);color:#000">&#128652; START DRIVING &middot; FULL-SCREEN MAP</button>
-        </div>
-        <div class="row">
-          <button class="btn big" id="backBtn">&#9664; BACK</button>
-          <button class="btn big" id="skipBtn" style="background:#57534e;color:#fde68a">SKIP</button>
-          <button class="btn big next" id="nextBtn">SERVED &#9654;</button>
-        </div>
-        <div class="row">
-          <button class="btn" id="gpsBtn">GPS OFF</button>
-          <button class="btn" id="voiceBtn" title="Turn-by-turn voice guidance">VOICE OFF</button>
-          <button class="btn" id="toolsBtn" title="Open secondary and admin tools">TOOLS</button>
-        </div>
-        <div id="toolsDrawer">
-        <div class="row">
-          <button class="btn" id="pinBtn">&#128274; NAMES</button>
-          <button class="btn" id="mapThemeBtn" title="Switch map basemap between daylight and charcoal">MAP: LIGHT</button>
-        </div>
-        <div class="row">
-          <button class="btn wide" id="simBtn">&#9654; SIMULATE DRIVE</button>
-          <button class="btn" id="sheetBtn">SHEET</button>
-          <button class="btn" id="logBtn">RUN LOG</button>
-        </div>
-        <div class="row">
-          <button class="btn wide" id="restartRunBtn" title="Reset the current school run to its first stop">RESTART RUN</button>
-          <button class="btn" id="moveStopBtn" title="Move the current stop pin to the bus GPS position">MOVE STOP HERE</button>
-        </div>
-        <div class="row">
-          <button class="btn" id="dispatchBtn" title="Demo a live dispatch message">DISPATCH DEMO</button>
-          <button class="btn" id="exportCalBtn" title="Download the active route with calibrated stops">EXPORT UPDATED JSON</button>
-        </div>
-        <div class="row">
-          <button class="btn" id="envBtn" title="City / Town / Rural geofence profile">ENV: TOWN</button>
-          <button class="btn" id="headBtn" title="Optional on-board headcount / ID scan">HEADCOUNT OFF</button>
-          <button class="btn" id="timeAlertBtn" title="Early/late start and school arrival alerts">TIME ALERTS ON</button>
-        </div>
-        <div class="row">
-          <button class="btn" id="powerBtn" title="Fleet session power status">POWER: ON</button>
-          <button class="btn" id="profileBtn" title="District routing profile">PROFILE: PDF</button>
-          <button class="btn" id="wantsBtn" title="Show or hide optional driver layers">WANTS</button>
-        </div>
-        <div id="wantsBox" style="display:none">
-          <label><input type="checkbox" id="wantDwell"> Dwell timer</label>
-          <label><input type="checkbox" id="wantPath"> Breadcrumb pastPath</label>
-          <label>Cadence
-            <select id="pathCadence"><option value="1000">1s</option><option value="5000" selected>5s</option><option value="10000">10s</option></select>
-          </label>
-          <label><input type="checkbox" id="wantSpeed"> Speed + posted-speed slot</label>
-          <label><input type="checkbox" id="wantOffRoute"> Off-route dispatch flag</label>
-          <label><input type="checkbox" id="want2h"> 2h start-time alert</label>
-          <label><input type="checkbox" id="want2d"> 2d start-time alert</label>
-        </div>
-        <div class="row" id="headRow" style="display:none">
-          <button class="btn" id="onBoardPill" style="flex:0 0 auto;background:#14532d;color:#86efac;min-width:72px">ON: 0</button>
-          <button class="btn" id="boardBtn">BOARD +1</button>
-          <button class="btn" id="exitBtn">EXIT -1</button>
-          <button class="btn" id="scanBtn">SCAN</button>
-        </div>
-        </div>
-        <div id="checkBusDock" class="banner turnaround" style="display:none;margin:8px 0 0"><span class="tag">CHECK BUS</span><span class="txt" id="checkBusDockTxt"></span></div>
-        <div id="timeAlert" class="banner turnaround" style="margin:8px 0 0"><span class="tag">TIME</span><span class="txt" id="timeAlertTxt"></span><button type="button" class="dismiss" id="timeAlertDismiss">DISMISS</button></div>
+        <button class="btn big primary" id="driveBtn">DEPART LOT</button>
       </div>
     </div>
   </div>
 </div>
+
+<div id="cabHidden" hidden>
+  <button class="btn" id="nextBtn">SERVED</button>
+  <button class="btn" id="backBtn">BACK</button>
+  <button class="btn" id="skipBtn">SKIP</button>
+</div>
+
+<div id="parkBar" aria-label="Parked actions">
+  <button class="btn" id="restartRunBtn" title="Reset the current school run to its first stop">RESTART</button>
+  <button class="btn" id="flagStopBtn">FLAG STOP</button>
+  <button class="btn" id="gpsBtn">GPS OFF</button>
+  <button class="btn" id="voiceBtn">VOICE OFF</button>
+  <button class="btn" id="toolsBtn">TOOLS</button>
+</div>
+
+<div id="gearMenu" aria-label="Parked tools">
+  <div class="row">
+    <button class="btn" id="gearAdminBtn">ADMIN / IMPORT</button>
+    <button class="btn" id="gearCloseBtn">CLOSE</button>
+  </div>
+  <div id="assetEditor">
+    <input id="assetIdIn" list="assetList" placeholder="Asset ID (e.g. A 1748)" aria-label="Fleet asset ID">
+    <datalist id="assetList"><option value="A 1748"></option></datalist>
+    <button type="button" id="assetFlexBtn">UNASSIGNED / FLEX</button>
+  </div>
+  <div id="toolsDrawer" class="open">
+    <div class="toolSec">
+      <h3>Run</h3>
+      <div class="row">
+        <button class="btn wide" id="simBtn">&#9654; SIMULATE DRIVE</button>
+        <button class="btn" id="restartRunToolsBtn">RESTART RUN</button>
+        <button class="btn" id="logBtn">RUN LOG</button>
+      </div>
+    </div>
+    <div class="toolSec">
+      <h3>Display</h3>
+      <div class="toolPills">
+        <button class="btn" id="pinBtn">NAMES</button>
+        <button class="btn" id="mapThemeBtn" title="Switch map basemap between daylight and charcoal">MAP: LIGHT</button>
+        <button class="btn" id="timeAlertBtn" title="Early/late start and school arrival alerts">TIME ALERTS ON</button>
+        <button class="btn" id="headBtn" title="Optional on-board headcount / ID scan">HEADCOUNT OFF</button>
+      </div>
+    </div>
+    <div class="toolSec">
+      <h3>Feedback</h3>
+      <div class="row"><button class="btn wide" id="flagStopToolsBtn">FLAG STOP</button></div>
+    </div>
+    <details id="toolsAdvanced">
+      <summary>Advanced</summary>
+      <div class="row">
+        <button class="btn" id="sheetBtn">SHEET</button>
+        <button class="btn" id="moveStopBtn" title="Move the current stop pin to the bus GPS position">MOVE STOP HERE</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="exportCalBtn" title="Download the active route with calibrated stops">EXPORT UPDATED JSON</button>
+        <button class="btn" id="dispatchBtn" title="Demo a live dispatch message">DISPATCH DEMO</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="skipBtnAdv">SKIP STOP</button>
+        <button class="btn" id="backBtnAdv">BACK</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="envBtn" title="City / Town / Rural geofence profile">ENV: TOWN</button>
+        <button class="btn" id="allTiersBtn">ALL TIERS PREVIEW OFF</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="powerBtn" title="Fleet session power status">POWER: ON</button>
+        <button class="btn" id="profileBtn" title="District routing profile">PROFILE: PDF</button>
+        <button class="btn" id="wantsBtn" title="Show or hide optional driver layers">WANTS</button>
+      </div>
+      <div id="wantsBox" style="display:none">
+        <label><input type="checkbox" id="wantDwell"> Dwell timer</label>
+        <label><input type="checkbox" id="wantPath"> Breadcrumb pastPath</label>
+        <label>Cadence
+          <select id="pathCadence"><option value="1000">1s</option><option value="5000" selected>5s</option><option value="10000">10s</option></select>
+        </label>
+        <label><input type="checkbox" id="wantSpeed"> Speed + posted-speed slot</label>
+        <label><input type="checkbox" id="wantOffRoute"> Off-route dispatch flag</label>
+        <label><input type="checkbox" id="want2h"> 2h start-time alert</label>
+        <label><input type="checkbox" id="want2d"> 2d start-time alert</label>
+      </div>
+    </details>
+    <div class="row" id="headRow" style="display:none">
+      <button class="btn" id="onBoardPill" style="flex:0 0 auto;background:#14532d;color:#86efac;min-width:72px">ON: 0</button>
+      <button class="btn" id="boardBtn">BOARD +1</button>
+      <button class="btn" id="exitBtn">EXIT -1</button>
+      <button class="btn" id="scanBtn">SCAN</button>
+    </div>
+  </div>
+</div>
+
+<div id="checkBusDock" class="banner turnaround" style="display:none"><span class="tag">CHECK BUS</span><span class="txt" id="checkBusDockTxt"></span></div>
+<div id="timeAlert" class="banner turnaround"><span class="tag">TIME</span><span class="txt" id="timeAlertTxt"></span><button type="button" class="dismiss" id="timeAlertDismiss">DISMISS</button></div>
 
 <!-- Hidden capture field for keyboard-wedge barcode / QR scanners (no names stored). -->
 <input id="scanIn" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="none"
@@ -480,13 +674,19 @@
       <button id="hudScan">SCAN</button>
     </div>
   </div>
+  <div id="hudManeuver">Next maneuver</div>
+  <div id="hudDrive">
+    <button type="button" id="hudVoicePill">VOICE OFF</button>
+    <button type="button" id="hudPtt">LISTEN</button>
+    <button type="button" id="hudPark">PARK / STOP</button>
+  </div>
   <div class="hudbtns">
-    <button id="hudUndo" title="Go back one stop">&#9664; BACK</button>
-    <button id="hudSkip" title="Skip this stop">SKIP</button>
-    <button id="hudNext" title="Mark served and go to the next stop">SERVED &#9654;</button>
-    <button id="hudVoice" title="Turn-by-turn voice guidance">VOICE OFF</button>
-    <button id="hudTools" title="Open secondary and admin tools">TOOLS</button>
-    <button id="hudExit" title="Show the normal screen">&#10005; MENU</button>
+    <button id="hudUndo">&#9664; BACK</button>
+    <button id="hudSkip">SKIP</button>
+    <button id="hudNext">SERVED &#9654;</button>
+    <button id="hudVoice">VOICE OFF</button>
+    <button id="hudTools">TOOLS</button>
+    <button id="hudExit">&#10005; MENU</button>
   </div>
   <button id="hudVoiceEdit" hidden>VOICE EDIT</button>
   <button id="hudModeLeg" hidden>MODE/LEG</button>
@@ -540,8 +740,8 @@
         <label class="hint" style="margin:0">District profile
           <select id="districtProfile"><option>Versatrans</option><option>Transfinder</option><option>Excel</option><option selected>PDF</option></select>
         </label>
-        <button class="btn" style="flex:0 0 auto;padding:6px 14px" id="profileImpBtn">SANDBOX IMPORT</button>
-        <button class="btn" style="flex:0 0 auto;padding:6px 14px" id="profileExpBtn">SANDBOX EXPORT</button>
+        <button class="btn" style="flex:0 0 auto;padding:6px 14px" id="profileImpBtn">IMPORT PROFILE</button>
+        <button class="btn" style="flex:0 0 auto;padding:6px 14px" id="profileExpBtn">EXPORT PROFILE</button>
       </div>
       <div class="arow" style="margin-top:8px">
         <input type="text" id="assetNoIn" placeholder="Asset # (e.g. A 1748)" style="flex:1;min-width:140px">
@@ -566,6 +766,7 @@
       <h3>2 &middot; Quick-Verify</h3>
       <p class="hint">Fix anything the parser got wrong. Riders: one name per line. Notes: one per line as <b>driveway:</b> / <b>medical:</b> / <b>student:</b> / <b>info:</b> text.
         Stops without lat/lng still show, but cannot auto-advance. Use &#128205; to tap the map, or paste &ldquo;lat, lng&rdquo; into the Lat box.
+        Set <b>Tier</b> to High School, Middle School, Elementary, or Unassigned Tier before SAVE &amp; USE ROUTE. Unassigned stops stay in this table and stay off the Driver Console map.
         School / DEST stops use a wider geofence (~130&nbsp;m). Street stops follow the route <b>ENV</b> profile (City ~28&nbsp;m, Town ~40–60&nbsp;m, Rural ~55–75&nbsp;m). Optional per-stop override: set <code>fenceM</code> (meters) in the exported JSON.</p>
       <input type="text" id="routeName" placeholder="Route name">
       <div class="hint" id="metaLine" style="margin:8px 0 0"></div>
@@ -574,7 +775,7 @@
         <table id="vt">
           <thead><tr>
             <th style="width:34px">#</th><th style="width:92px">TIME</th><th style="width:190px">STOP / ADDRESS</th><th style="width:130px">TOWN</th>
-            <th style="width:110px">TYPE</th><th style="width:56px">COUNT</th><th style="width:78px">GROUP</th><th style="width:54px">HIDE</th><th style="width:70px">PARENT</th><th style="width:160px">PICKUP NAMES</th><th style="width:160px">DROP-OFF NAMES</th><th style="width:270px">NOTES</th><th style="width:120px">AM / PM / BAY</th>
+            <th style="width:110px">TYPE</th><th style="width:128px">TIER</th><th style="width:56px">COUNT</th><th style="width:78px">GROUP</th><th style="width:54px">HIDE</th><th style="width:70px">PARENT</th><th style="width:160px">PICKUP NAMES</th><th style="width:160px">DROP-OFF NAMES</th><th style="width:270px">NOTES</th><th style="width:120px">AM / PM / BAY</th>
             <th style="width:96px">LAT</th><th style="width:96px">LNG</th><th style="width:56px"></th>
           </tr></thead>
           <tbody id="vtBody"></tbody>
@@ -597,6 +798,8 @@
         <span class="txt">Click SNAP PINS TO ROAD + ROUTE LINE once while online so the road path is cached for offline driving and Simulate Drive.</span></div>
       <div class="hint" style="margin:6px 0 0">Snaps pins onto nearby streets (MassGIS centerlines when available), then traces real road paths between stops via OSRM and saves those polylines in the route. After SAVE &amp; USE ROUTE, the map line and Simulate Drive work offline with no crow-flies shortcuts.</div>
       <div class="status" id="vStatus"></div>
+      <div id="geoSummary" aria-live="polite"></div>
+      <div id="geoReport" aria-live="polite"></div>
     </div>
   </div>
   <div class="ofoot">
@@ -614,8 +817,34 @@
   <h2>Run Complete</h2>
   <p id="runCompleteTxt"></p>
   <div class="row">
-    <button class="btn big" id="homeBtn">Return to Home</button>
-    <button class="btn big next" id="pmBtn">Switch to PM Run</button>
+    <button class="btn big next" id="homeBtn">DONE</button>
+    <button class="btn big" id="pmBtn">Switch to PM</button>
+  </div>
+</div>
+<div id="flagOv" role="dialog" aria-modal="true" aria-labelledby="flagTitle">
+  <div id="flagCard">
+    <h2 id="flagTitle">Flag Stop</h2>
+    <p class="hint" id="flagStopName"></p>
+    <div class="flagChips" id="flagChips"></div>
+    <textarea id="flagNote" placeholder="Optional short note"></textarea>
+    <div class="row">
+      <button type="button" class="btn" id="flagGpsBtn">USE CURRENT GPS POSITION</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn" id="flagCancelBtn">CANCEL</button>
+      <button type="button" class="btn next" id="flagSaveBtn">SAVE FLAG</button>
+    </div>
+  </div>
+</div>
+<div id="appModal" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+  <div class="mbox">
+    <h3 id="appModalTitle">Confirm</h3>
+    <p id="appModalMsg"></p>
+    <input id="appModalInput" type="text" hidden>
+    <div class="row">
+      <button type="button" class="btn ghost" id="appModalCancel">Cancel</button>
+      <button type="button" class="btn next" id="appModalOk">Continue</button>
+    </div>
   </div>
 </div>
 <div id="turnBanner" aria-live="polite"><div class="ticon" id="turnIcon">&#8593;</div><div class="tmain"><div class="tstreet" id="turnStreet">Continue</div><div class="tdist" id="turnDist"></div></div></div>
@@ -1316,7 +1545,7 @@ const PIN_KEY    = 'rn_name_pin_v1';
 let namePin = '';
 try { namePin = localStorage.getItem(PIN_KEY) || ''; } catch(e){}
 let pinSetup = false;
-const SIM_SPEED  = 45;       // m/s in Simulate Drive (paced so voice can keep up)
+const SIM_SPEED  = 13.4;     // m/s, about 30 mph, paced to real road distance
 const SIM_DWELL_MS = 2600;   // minimum pause at each stop during sim
 const LS_KEY     = 'rn_stop_idx_v1';
 
@@ -1350,7 +1579,8 @@ let rearmIdx = -1;           // after UNDO: ignore this stop until the bus has l
 let pass = null;             // approach / pass-through tracker for auto-skip (GPS on)
 let prevFix = null, simDwell = 0;
 let lastSpokenStopKey = '';  // turnaround spoken once per stop visit
-const CLUSTER_M = 25;        // overlapping stops (visual fan-out + sim hop)
+const CLUSTER_M = 25;        // overlapping stops (sim hop)
+const PIN_CLUSTER_M = 42;    // visual fan-out so nearby pins stay separately tappable
 let simPhase = 'drive';      // sim-owned: 'drive' | 'dwell'
 const TIME_ALERT_KEY = 'rn_time_alerts_v1';
 let timeAlertsOn = true;
@@ -1359,6 +1589,7 @@ let timeAlertMutedRun = Object.create(null);   // runNo → dismissed for rest o
 let timeAlertStartDone = Object.create(null);  // one-shot depart warning per run
 let timeAlertSchoolDone = Object.create(null); // one-shot school arrival warning per run
 let driveMode = false;
+let isDriving = false;
 const WANTS_KEY = 'rn_wants_v1';
 const PROFILE_KEY = 'rn_profile_v1';
 const OUTBOX_KEY = 'rn_voice_outbox_v1';
@@ -1489,10 +1720,72 @@ function shortRunLabel(title, fallback){
   const bit = (t.split(/[\/|,@]/).map(x => x.trim()).filter(Boolean).pop() || t).replace(/\s+\d+$/, '');
   return (bit.slice(0, 22) || fallback || 'Run');
 }
+const TIER_LABEL = { HS:'High School', MS:'Middle School', ES:'Elementary', UNASSIGNED:'Unassigned Tier' };
+const RUN_SEL_KEY = 'rn_run_sel_v1';
+let selectedPeriod = 'AM';
+let selectedTier = 'HS';
+let previewAllTiers = false;
+function tierCode(value){
+  const u = String(value || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  if (!u) return '';
+  if (/UNASSIGN/.test(u)) return 'UNASSIGNED';
+  if (u === 'HS' || /\bHS\b/.test(u) || /\bWRHS\b/.test(u) || /\bHIGH SCHOOL\b/.test(u) || /\bREGIONAL HS\b/.test(u) || /WACHUSETTS?\s+REGIONAL/.test(u)) return 'HS';
+  if (u === 'MS' || /\bMS\b/.test(u) || /\bMIDDLE SCHOOL\b/.test(u) || /CENTRAL\s*TREE/.test(u) || /\bCT SCHOOL\b/.test(u)) return 'MS';
+  if (u === 'ES' || /\bES\b/.test(u) || /\bELEMENTARY\b/.test(u) || /GLENWOOD/.test(u) || /NAQUAG/.test(u)) return 'ES';
+  const g = u.match(/\b(?:GRADE\s*)?(PK|K|[0-9]{1,2})\b/);
+  if (g && /GRADE|\bPK\b|\bK\b/.test(u)){
+    if (g[1] === 'K' || g[1] === 'PK') return 'ES';
+    const n = +g[1];
+    if (n >= 9 && n <= 12) return 'HS';
+    if (n >= 6 && n <= 8) return 'MS';
+    if (n >= 0 && n <= 5) return 'ES';
+  } else if (g && /^\d{1,2}$/.test(u)){
+    const n = +g[1];
+    if (n >= 9 && n <= 12) return 'HS';
+    if (n >= 6 && n <= 8) return 'MS';
+    if (n >= 1 && n <= 5) return 'ES';
+  }
+  return '';
+}
+function explicitTier(s){
+  if (!s) return '';
+  if (s.tierManual && tierCode(s.tier)) return tierCode(s.tier);
+  for (const key of ['tier', 'schoolTier', 'tierTag', 'school', 'grade', 'routeId']){
+    const t = tierCode(s[key]);
+    if (t && t !== 'UNASSIGNED') return t;
+    if (key === 'tier' && t === 'UNASSIGNED') return 'UNASSIGNED';
+  }
+  return '';
+}
+function schoolTierFromTitle(title){
+  const t = String(title || '');
+  if (!t || /School\s+District|\bPage\s+\d+/i.test(t)) return '';
+  if (isSchoolTitle(t) || /SCHOOL\s+YARD|CENTRAL\s*TREE|GLENWOOD|NAQUAG|WACHUSETTS?\s+REGIONAL/i.test(t)) return tierCode(t);
+  return '';
+}
+function periodFromTime(time){
+  const m = String(time || '').match(/(\d{1,2}):(\d{2})\s*([AP])M?/i);
+  if (!m) return '';
+  return m[3].toUpperCase() === 'P' ? 'PM' : 'AM';
+}
+function periodOfStop(s, routeName){
+  if (s && (s.period === 'AM' || s.period === 'PM') && s.periodManual) return s.period;
+  const fromTime = periodFromTime(s && s.time);
+  if (fromTime) return fromTime;
+  if (s && (s.period === 'AM' || s.period === 'PM')) return s.period;
+  return /\bPM\b/i.test(String(routeName || (typeof ROUTE !== 'undefined' && ROUTE && ROUTE.name) || '')) ? 'PM' : 'AM';
+}
+function runLabelFor(period, tier){
+  return `${period} · ${TIER_LABEL[tier] || TIER_LABEL.UNASSIGNED}`;
+}
+function tierGradeHint(s){
+  return tierCode([s && s.grade, s && s.school].filter(Boolean).join(' '));
+}
+const looksBusLotTitle = t => /\b(?:BUS\s*LOT|BUS\s*YARD|BUS\s*GARAGE|SCHOOL\s*BUS\s*LOT|TRANSPORTATION\s+(?:DEPOT|GARAGE|LOT))\b/i.test(String(t || ''));
 // Split one AM/PM sheet into school-tier runs and restart student stop numbering at 1 for each run.
 // Boundaries: change of routeId, or the stop after a school DEST / school-named drop.
 // Turnarounds and depot/bus-lot origins stay in the run but do not get a student number.
-function annotateRuns(list, metas){
+function annotateRuns(list, metas, routeName){
   metas = Array.isArray(metas) ? metas : [];
   if (!list || !list.length) return list;
   // Strip every depot first — at most one true bus-lot origin is re-assigned below.
@@ -1521,6 +1814,11 @@ function annotateRuns(list, metas){
     if (!kids) depotIdx = 0;
   }
   if (depotIdx >= 0 && !isSchoolTitle(list[depotIdx].title)) list[depotIdx].kind = 'depot';
+  // A later school-tier leg may start again at the same bus lot. Keep those rows as depot origins.
+  list.forEach((s, si) => {
+    if (si === depotIdx || isTurnaround(s) || isSchoolTitle(s.title)) return;
+    if (looksBusLotTitle(s.title)) s.kind = 'depot';
+  });
   let i = 0, runNo = 0;
   while (i < list.length){
     const start = i, rid = list[i].routeId || '';
@@ -1534,18 +1832,104 @@ function annotateRuns(list, metas){
     const group = list.slice(start, i);
     runNo++;
     const end = [...group].reverse().find(isSchoolEnd);
-    const meta = metas.find(m => (m.routeId || '') === rid) || {};
-    const label = end ? shortRunLabel(end.title)
-      : shortRunLabel(meta.anchor || meta.name || meta.routeId || rid, 'Run ' + runNo);
+    const endTier = end ? (explicitTier(end) || schoolTierFromTitle(end.title) || tierCode(end.routeId)) : '';
+    const schoolHit = group.map(s => explicitTier(s) || schoolTierFromTitle(s.title) || tierCode(s.routeId)).find(t => t && t !== 'UNASSIGNED') || '';
+    const groupTier = (endTier && endTier !== 'UNASSIGNED' ? endTier : '') || schoolHit || '';
+    group.forEach(s => {
+      const manual = !!(s.tierManual && tierCode(s.tier));
+      let tier = manual ? tierCode(s.tier) : (explicitTier(s) || schoolTierFromTitle(s.title) || tierCode(s.routeId) || groupTier || tierGradeHint(s) || '');
+      if (!tier || tier === 'UNASSIGNED' && !manual) tier = groupTier || 'UNASSIGNED';
+      if (!manual && groupTier) tier = groupTier;
+      if (manual && tierCode(s.tier) === 'UNASSIGNED') tier = 'UNASSIGNED';
+      s.tier = tier || 'UNASSIGNED';
+      s.period = periodOfStop(s, routeName);
+      s.runNo = runNo;
+      s.runLabel = runLabelFor(s.period, s.tier);
+    });
+  }
+  // Number student stops inside each AM/PM × tier bucket, not across the whole sheet.
+  const buckets = new Map();
+  list.forEach(s => {
+    const key = (s.period || 'AM') + '|' + (s.tier || 'UNASSIGNED');
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(s);
+  });
+  buckets.forEach(group => {
     const total = group.filter(s => !isNonStudent(s)).length;
     let n = 0;
     group.forEach(s => {
-      s.runNo = runNo; s.runLabel = label; s.runTotal = total;
+      s.runTotal = total;
       s.runStop = isNonStudent(s) ? 0 : (++n);
+      s.runLabel = runLabelFor(s.period || 'AM', s.tier || 'UNASSIGNED');
     });
-  }
+  });
   try { updateDepotDiag(list); } catch(e){}
   return list;
+}
+function stopPeriod(s){ return (s && (s.period === 'PM' || s.period === 'AM')) ? s.period : 'AM'; }
+function stopTier(s){ return (s && tierCode(s.tier)) || 'UNASSIGNED'; }
+function tierStudentCount(period, tier, list){
+  return (list || stops).filter(s => s && !isPlaceholder(s) && !isNonStudent(s) && stopPeriod(s) === period && stopTier(s) === tier).length;
+}
+function periodHasStops(period, list){
+  return (list || stops).some(s => s && !isPlaceholder(s) && stopPeriod(s) === period);
+}
+function firstTierWithStops(period, list){
+  return ['HS', 'MS', 'ES'].find(t => tierStudentCount(period, t, list) > 0) || '';
+}
+function onActiveRun(i){
+  const s = stops[i];
+  if (!s || isPlaceholder(s)) return false;
+  if (stopPeriod(s) !== selectedPeriod) return false;
+  if (previewAllTiers){
+    if (!isDepot(s)) return true;
+    const firstDepot = stops.findIndex(d => isDepot(d) && stopPeriod(d) === selectedPeriod);
+    return i === firstDepot;
+  }
+  if (isDepot(s) && stopPeriod(s) === selectedPeriod){
+    if (stopTier(s) === selectedTier) return true;
+    const firstDepot = stops.findIndex(d => isDepot(d) && stopPeriod(d) === selectedPeriod);
+    return i === firstDepot;
+  }
+  return stopPeriod(s) === selectedPeriod && stopTier(s) === selectedTier;
+}
+function prevActiveIndex(i){
+  for (let j = i - 1; j >= 0; j--) if (onActiveRun(j)) return j;
+  return -1;
+}
+function nextActiveIndex(i){
+  for (let j = Math.max(0, i); j < stops.length; j++) if (onActiveRun(j)) return j;
+  return stops.length;
+}
+function activeRunIndexes(){
+  const out = [];
+  for (let i = 0; i < stops.length; i++) if (onActiveRun(i) && hasPt(stops[i])) out.push(i);
+  return out;
+}
+function samePreviewLeg(a, b){
+  if (!previewAllTiers) return true;
+  if (isDepot(a) || isDepot(b)) return true;
+  return stopTier(a) === stopTier(b) && stopPeriod(a) === stopPeriod(b);
+}
+function saveRunSel(){
+  try { localStorage.setItem(RUN_SEL_KEY, JSON.stringify({ period: selectedPeriod, tier: selectedTier, routeId: store && store.activeId || '' })); } catch(e){}
+}
+function readRunSel(){
+  try { return JSON.parse(localStorage.getItem(RUN_SEL_KEY) || 'null'); } catch(e){ return null; }
+}
+function ensureRunSelection(){
+  const saved = readRunSel();
+  const periods = ['AM', 'PM'].filter(p => periodHasStops(p));
+  if (saved && periods.includes(saved.period)) selectedPeriod = saved.period;
+  else if (!periods.includes(selectedPeriod)) selectedPeriod = periods[0] || 'AM';
+  const avail = ['HS', 'MS', 'ES'].filter(t => tierStudentCount(selectedPeriod, t) > 0);
+  if (saved && saved.tier && avail.includes(saved.tier) && (!saved.routeId || !store || !store.activeId || saved.routeId === store.activeId)) selectedTier = saved.tier;
+  if (!avail.includes(selectedTier)) selectedTier = avail[0] || firstTierWithStops(selectedPeriod) || 'HS';
+  previewAllTiers = false;
+  saveRunSel();
+}
+function resetActiveRunProgress(){
+  for (let i = 0; i < stops.length; i++) if (onActiveRun(i)) stopStatus[i] = 'pending';
 }
 function updateDepotDiag(list){
   const el = $('depotDiag');
@@ -1559,27 +1943,24 @@ function updateDepotDiag(list){
   });
   const depots = rows.filter(r => r.isDepot);
   const suspects = rows.filter(r => r.isDepot || r.matchTitle || r.stopType === 'START');
-  try { console.log('[depot diag] assigned LOT pins:', depots, 'suspects:', suspects); } catch(e){}
   if (!el) return;
-  if (!suspects.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
-  el.style.display = 'block';
-  el.innerHTML = '<b>LOT / depot check</b> (also logged to console as <code>[depot diag]</code>)<br>' +
-    suspects.map(r => {
-      const tag = r.isDepot ? ' → <b>LOT pin</b>' : ' (not LOT)';
-      return `#${r.i} “${esc(r.title)}”${r.town ? ' · ' + esc(r.town) : ''} · type=${esc(r.stopType || '—')} · kind=${esc(r.kind)}${tag}` +
-        (r.why ? `<br>&nbsp;&nbsp;why: ${esc(r.why)}` : '') +
-        (r.notes ? `<br>&nbsp;&nbsp;notes: ${esc(r.notes.slice(0, 160))}` : '');
-    }).join('<br>');
+  el.style.display = 'none';
+  el.innerHTML = '';
 }
 function progTextFor(i){
   if (i >= stops.length) return 'COMPLETE';
   const s = stops[i];
   if (!s) return '';
-  const run = s.runLabel || '';
+  const run = previewAllTiers ? (s.runLabel || '') : runLabelFor(selectedPeriod, selectedTier);
+  const counts = activeTierCounts();
   if (isTurnaround(s)) return run ? `${run} \u00B7 TA` : 'TURNAROUND';
   if (isDepot(s)) return run ? `${run} \u00B7 LOT` : 'BUS LOT';
-  const sn = `${s.runStop || (i + 1)}/${s.runTotal || stops.length}`;
+  const sn = `${s.runStop || (i + 1)}/${s.runTotal || counts.total || stops.length}`;
   return run ? `${run} \u00B7 ${sn}` : `STOP ${sn}`;
+}
+function activeTierCounts(){
+  const ids = stops.map((s, i) => i).filter(i => onActiveRun(i) && !isPlaceholder(stops[i]) && !isNonStudent(stops[i]));
+  return { total: ids.length, done: ids.filter(i => statusOf(i) !== 'pending').length };
 }
 const totalPickups = () => stops.reduce((n, s) => n + pickCount(s), 0);
 function ridersAboardBefore(i){
@@ -1591,18 +1972,112 @@ function ridersAboardBefore(i){
 /* =========================================================
    MAP
    ========================================================= */
-const hasPt = s => !!s && Number.isFinite(s.lat) && Number.isFinite(s.lng);
+const hasPt = s => !!s && Number.isFinite(s.lat) && Number.isFinite(s.lng) && Math.abs(s.lat) <= 90 && Math.abs(s.lng) <= 180 && !(s.lat === 0 && s.lng === 0);
 const ptsOf = list => list.filter(hasPt).map(s => [s.lat, s.lng]);
+// Roadside anchors for known Wachusett depots and schools. Pins sit on the public road, not the campus centroid.
+const PLACE_ANCHORS = [
+  { re: /175\s+E(?:AST)?\s+COUNTY\s+RD|RUTLAND\s+BUS\s+LOT|\bBUS\s*LOT\b/i, lat: 42.404107, lng: -71.923181, town: 'Rutland', depot: true },
+  { re: /CENTRAL\s*TREE/i, lat: 42.369814, lng: -71.954265, town: 'Rutland' },
+  { re: /GLENWOOD/i, lat: 42.389409, lng: -71.944916, town: 'Rutland' },
+  { re: /WACHUSETTS?\s+REGIONAL(?:\s+(?:HS|HIGH(?:\s+SCHOOL)?))?|\bWRHS\b/i, lat: 42.350858, lng: -71.874465, town: 'Holden' }
+];
+function anchorFor(s){
+  const t = String((s && s.title) || '');
+  if (!t || /School\s+District|\bPage\s+\d+/i.test(t)) return null;
+  return PLACE_ANCHORS.find(a => a.re.test(t)) || null;
+}
+function applyPlaceAnchors(list){
+  (list || []).forEach(s => {
+    const a = anchorFor(s);
+    if (!a) return;
+    const far = !hasPt(s) || haversine(s, a) > 70;
+    if (!far) return;
+    if (hasPt(s) && !s.snapped){ s.olat = s.lat; s.olng = s.lng; }
+    s.lat = a.lat; s.lng = a.lng;
+    if (!s.town) s.town = a.town;
+    s.anchored = true;
+  });
+  return list;
+}
+function snapRadii(s){
+  if (anchorFor(s) || isCampusStop(s) || isDepot(s) || looksDepotTitle(s && s.title) || /driveway/i.test(String((s && s.title) || '')))
+    return [320, 640, 980];
+  return [140, 320, 520];
+}
 
 const map = L.map('map', { zoomControl:true, attributionControl:true }).setView([42.36, -71.9], 11);
 const MAP_KEY = 'rn_map_theme_v1';
-// Standard OSM tiles (no API key). Light = natural colors; dark = CSS charcoal filter on the same tiles.
-const osmTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  maxZoom:19, keepBuffer:8, updateWhenIdle:false, updateWhenZooming:false, detectRetina:true, updateInterval:120
-}).addTo(map);
+// Drop a provider key into MAP_TILE.key to use CARTO. With no key, the clean Esri street canvas is used.
+const MAP_TILE = {
+  key: '',
+  light: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+  dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+  cartoLight: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+  cartoDark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  subdomains: 'abcd',
+  attribution: 'Tiles &copy; Esri',
+  cartoAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+};
+function tileSpec(kind){
+  const dark = kind === 'dark';
+  if (MAP_TILE.key){
+    const base = dark ? MAP_TILE.cartoDark : MAP_TILE.cartoLight;
+    return {
+      url: base + (base.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(MAP_TILE.key),
+      attribution: MAP_TILE.cartoAttribution,
+      subdomains: MAP_TILE.subdomains
+    };
+  }
+  return { url: dark ? MAP_TILE.dark : MAP_TILE.light, attribution: MAP_TILE.attribution, subdomains: '' };
+}
+function tileUrl(kind){ return tileSpec(kind).url; }
+const GridFallback = L.GridLayer.extend({
+  createTile(){
+    const tile = document.createElement('canvas');
+    const size = 256;
+    tile.width = tile.height = size;
+    const ctx = tile.getContext('2d');
+    const dark = document.body.classList.contains('map-dark');
+    ctx.fillStyle = dark ? '#1E293B' : '#E8EEF4';
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = dark ? 'rgba(148,163,184,.22)' : 'rgba(100,116,139,.28)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= size; i += 32){
+      ctx.beginPath(); ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i + 0.5); ctx.lineTo(size, i + 0.5); ctx.stroke();
+    }
+    return tile;
+  }
+});
+let osmTiles = null, gridTiles = null, tileFails = 0, usingFallback = false;
+function showGridFallback(){
+  if (usingFallback) return;
+  usingFallback = true;
+  document.body.classList.add('map-fallback');
+  try { if (osmTiles && map.hasLayer(osmTiles)) map.removeLayer(osmTiles); } catch(e){}
+  if (!gridTiles) gridTiles = new GridFallback({ tileSize:256, attribution: tileSpec(mapTheme === 'dark' ? 'dark' : 'light').attribution });
+  if (!map.hasLayer(gridTiles)) gridTiles.addTo(map);
+}
+function mountTiles(){
+  tileFails = 0; usingFallback = false;
+  document.body.classList.remove('map-fallback');
+  try { if (gridTiles && map.hasLayer(gridTiles)) map.removeLayer(gridTiles); } catch(e){}
+  if (osmTiles){ try { map.removeLayer(osmTiles); } catch(e){} }
+  const spec = tileSpec(mapTheme === 'dark' ? 'dark' : 'light');
+  osmTiles = L.tileLayer(spec.url, {
+    attribution: spec.attribution,
+    subdomains: spec.subdomains || 'abc',
+    maxZoom:19, keepBuffer:8, updateWhenIdle:false, updateWhenZooming:false, detectRetina:false, updateInterval:120
+  });
+  osmTiles.on('tileerror', () => {
+    tileFails++;
+    if (tileFails >= 4) showGridFallback();
+  });
+  osmTiles.addTo(map);
+}
 let mapTheme = 'light';
 try { if (localStorage.getItem(MAP_KEY) === 'dark') mapTheme = 'dark'; } catch(e){}
+mountTiles();
 function applyMapTheme(){
   document.body.classList.toggle('map-dark', mapTheme === 'dark');
   const btn = $('mapThemeBtn');
@@ -1620,6 +2095,7 @@ $('mapThemeBtn').onclick = () => {
   mapTheme = mapTheme === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem(MAP_KEY, mapTheme); } catch(e){}
   applyMapTheme();
+  mountTiles();
 };
 const fence    = L.circle([0, 0], { radius:GEOFENCE_M, color:'#fbbf24', weight:2, fillColor:'#fbbf24', fillOpacity:.14, opacity:0 }).addTo(map);
 let markers    = [];
@@ -1637,8 +2113,9 @@ function bearingDeg(a, b){
 }
 function pathBearingNow(){
   if (idx >= stops.length) return lastHeading;
-  const path = pathPtsForLeg(Math.max(0, idx - (arrivedIdx === idx ? 0 : 1)));
-  const pts = (idx > 0 && !arrivedIdx) ? pathPtsForLeg(idx - 1) : pathPtsForLeg(Math.min(idx, stops.length - 2));
+  const prevLeg = prevActiveIndex(idx);
+  const path = pathPtsForLeg(arrivedIdx === idx || prevLeg < 0 ? Math.max(0, idx) : prevLeg);
+  const pts = (prevLeg >= 0 && !arrivedIdx) ? pathPtsForLeg(prevLeg) : pathPtsForLeg(Math.max(0, idx));
   const use = (pts && pts.length >= 2) ? pts : path;
   if (!pos || !use || use.length < 2){
     const nxt = stops[Math.min(idx, stops.length - 1)];
@@ -1653,7 +2130,8 @@ function pathBearingNow(){
   return bearingDeg(a, b);
 }
 function lookAheadBearing(){
-  const path = (idx > 0) ? pathPtsForLeg(idx - 1) : pathPtsForLeg(0);
+  const prevLook = prevActiveIndex(idx);
+  const path = prevLook >= 0 ? pathPtsForLeg(prevLook) : pathPtsForLeg(Math.max(0, idx));
   if (!pos || !path || path.length < 2) return pathBearingNow();
   let best = 0, bestD = Infinity;
   for (let i = 0; i < path.length; i++){
@@ -1749,13 +2227,13 @@ function clusterPixelOffset(i){
   if (!hasPt(s)) return { x:0, y:0 };
   const cluster = [];
   for (let j = 0; j < stops.length; j++){
-    if (onActiveRun(j) && hasPt(stops[j]) && haversine(s, stops[j]) <= CLUSTER_M) cluster.push(j);
+    if (onActiveRun(j) && hasPt(stops[j]) && haversine(s, stops[j]) <= PIN_CLUSTER_M) cluster.push(j);
   }
   if (cluster.length < 2) return { x:0, y:0 };
   cluster.sort((a, b) => a - b);
   const k = cluster.indexOf(i), n = cluster.length;
   const angle = (k / n) * Math.PI * 2 - Math.PI / 2;
-  const r = 32 + Math.max(0, n - 2) * 6;   // ~32–44 px so 5/6 stay distinct at zoom 17–18
+  const r = 18 + Math.max(0, n - 2) * 8;   // separate stacked pins without sliding onto the next stop
   return { x: Math.round(Math.cos(angle) * r), y: Math.round(Math.sin(angle) * r) };
 }
 function pinIcon(i){
@@ -1765,7 +2243,7 @@ function pinIcon(i){
   const env = envProfile();
   const important = i === idx || Math.abs(i - idx) <= 2 || st !== 'pending' || isCampusStop(s) || ta || dep;
   const dot = env.pinSparse && !important;
-  const cls = [i === idx ? 'cur' : '', st === 'served' ? 'served' : st === 'skipped' ? 'skipped' : '', ta ? 'ta' : '', dep ? 'dep' : '', dot ? 'dot' : ''].filter(Boolean).join(' ');
+  const cls = [i === idx ? 'cur' : '', st === 'served' ? 'served' : st === 'skipped' ? 'skipped' : '', ta ? 'ta' : '', dep ? 'dep' : '', dot ? 'dot' : '', stopFlagged(s) ? 'flagged' : ''].filter(Boolean).join(' ');
   const sz = i === idx ? 38 : (dot ? 12 : 32);
   const label = dot ? '' : (ta ? '\u21A9' : dep ? 'LOT' : String((s && s.runStop) || (i + 1)));
   const off = clusterPixelOffset(i);
@@ -1776,13 +2254,21 @@ function pinIcon(i){
 // Road path between two consecutive stops: saved OSRM/MassGIS leg when it still matches both ends.
 // Within a school-tier run, missing legs fall back to a straight segment; across runs / routeIds, hide crow-flies.
 const nearPt = (p, s, m) => haversine({ lat:p[0], lng:p[1] }, s) <= m;
-function legPts(i){
-  const a = stops[i], b = stops[i + 1];
+function legPts(i, toIdx){
+  const bIdx = toIdx == null ? i + 1 : toIdx;
+  const a = stops[i], b = stops[bIdx];
   if (!hasPt(a) || !hasPt(b)) return null;
-  const g = a.leg;
-  if (g && g.length >= 2 && nearPt(g[0], a, 90) && nearPt(g[g.length - 1], b, 90)) return g;
-  const crossRun = (a.runNo || 0) !== (b.runNo || 0) || (a.routeId || '') !== (b.routeId || '');
-  if (crossRun) return null;
+  if (bIdx === i + 1){
+    const g = a.leg;
+    if (g && g.length >= 2 && nearPt(g[0], a, 90) && nearPt(g[g.length - 1], b, 90)) return g;
+  } else if (a.gapLeg && a.gapLeg.length >= 2 && nearPt(a.gapLeg[0], a, 90) && nearPt(a.gapLeg[a.gapLeg.length - 1], b, 90)
+      && Math.abs((a.gapLat || 0) - b.lat) < 1e-5 && Math.abs((a.gapLng || 0) - b.lng) < 1e-5){
+    return a.gapLeg;
+  }
+  const crossTier = stopTier(a) !== stopTier(b) && !isDepot(a) && !isDepot(b);
+  if (crossTier || stopPeriod(a) !== stopPeriod(b)) return null;
+  // Never draw a raw crow-flies spike when either end is missing or the jump is implausibly long.
+  if (haversine(a, b) > 8000 && bIdx === i + 1) return null;
   return [[a.lat, a.lng], [b.lat, b.lng]];
 }
 function routeHasRoadLegs(list){
@@ -1796,13 +2282,8 @@ function updateSnapNotice(){
 }
 function activeRunNo(){
   if (!stops.length) return 0;
-  const s = idx < stops.length ? stops[idx] : stops[stops.length - 1];
+  const s = idx < stops.length ? stops[idx] : stops[Math.max(0, prevActiveIndex(stops.length))];
   return (s && s.runNo) || 0;
-}
-function onActiveRun(i){
-  const r = activeRunNo();
-  if (!r) return true;
-  return !!(stops[i] && (stops[i].runNo || 0) === r);
 }
 function firstActiveStop(){
   for (let i = 0; i < stops.length; i++) if (onActiveRun(i) && hasPt(stops[i])) return stops[i];
@@ -1813,23 +2294,30 @@ function resetTrackState(){
 }
 function linePts(from){
   const out = [];
+  const ids = activeRunIndexes();
   const nav = !!(driveMode || sim || gpsWanted);
-  // During drive/sim/GPS, always draw the inbound road leg to the current stop, even across school-run boundaries.
-  if (nav && idx > 0 && from >= idx){
-    const inbound = legPts(idx - 1);
-    if (inbound) inbound.forEach(q => out.push(q));
+  // During drive/sim/GPS, draw only the inbound leg that belongs to this tier run.
+  if (nav && idx < stops.length){
+    const prev = prevActiveIndex(idx);
+    if (prev >= 0 && from >= idx && samePreviewLeg(stops[prev], stops[idx])){
+      const inbound = legPts(prev, idx);
+      if (inbound) inbound.forEach(q => out.push(q));
+    }
   }
-  for (let i = Math.max(0, from); i < stops.length - 1; i++){
-    if (!onActiveRun(i) || !onActiveRun(i + 1)) continue;
-    const p = legPts(i); if (p) p.forEach(q => out.push(q));
+  for (let k = 0; k < ids.length - 1; k++){
+    const a = ids[k], b = ids[k + 1];
+    if (a < from) continue;
+    if (!samePreviewLeg(stops[a], stops[b])) continue;
+    const p = legPts(a, b); if (p) p.forEach(q => out.push(q));
   }
   return out;
 }
 function pathPtsForLeg(fromIdx){
-  const g = legPts(fromIdx);
+  const toIdx = nextActiveIndex((fromIdx || 0) + 1);
+  const g = legPts(fromIdx, toIdx < stops.length ? toIdx : fromIdx + 1);
   if (g && g.length >= 2) return g.map(p => ({ lat:p[0], lng:p[1] }));
-  const a = stops[fromIdx], b = stops[fromIdx + 1];
-  if (hasPt(a) && hasPt(b)) return [{ lat:a.lat, lng:a.lng }, { lat:b.lat, lng:b.lng }];
+  const a = stops[fromIdx], b = stops[toIdx];
+  if (hasPt(a) && hasPt(b) && samePreviewLeg(a, b)) return [{ lat:a.lat, lng:a.lng }, { lat:b.lat, lng:b.lng }];
   return [];
 }
 function pathLenM(path){
@@ -1942,10 +2430,11 @@ function activeLegPts(){
   const pts = [];
   if (pos) pts.push([pos.lat, pos.lng]);
   const cur = idx < stops.length ? stops[idx] : null;
-  if (idx > 0 && onActiveRun(idx - 1)){
-    const leg = pathPtsForLeg(idx - 1);
+  const prevFit = prevActiveIndex(idx);
+  if (prevFit >= 0){
+    const leg = pathPtsForLeg(prevFit);
     leg.forEach(p => pts.push([p.lat, p.lng]));
-  } else if (cur && hasPt(cur) && idx + 1 < stops.length){
+  } else if (cur && hasPt(cur) && nextActiveIndex(idx + 1) < stops.length){
     const leg = pathPtsForLeg(idx);
     leg.forEach(p => pts.push([p.lat, p.lng]));
   }
@@ -1989,19 +2478,75 @@ window.addEventListener('resize', () => { map.invalidateSize(); applyMapHeading(
 /* =========================================================
    RENDER
    ========================================================= */
+function progressPct(){
+  const c = activeTierCounts();
+  if (!c.total || idx >= stops.length) return 0;
+  return Math.round(c.done / c.total * 100);
+}
+function actionLabel(s, finishing){
+  if (finishing) return 'FINISH &#9654;';
+  if (s && isDepot(s)) return 'DEPART LOT';
+  return null;
+}
+function cabCtaLabel(){
+  if (driveMode) return 'PARK';
+  const cur = idx < stops.length ? stops[idx] : null;
+  if (!cur || isDepot(cur) || idx === 0) return 'DEPART LOT';
+  return 'START DRIVING';
+}
+function syncTierTimeLine(){
+  const el = $('tierTimeLine');
+  if (!el) return;
+  const clock = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+  const run = stops.length ? runLabelFor(selectedPeriod, selectedTier) : '';
+  el.textContent = run ? `${run} · ${clock}` : clock;
+}
+function cabCueText(){
+  const man = typeof nextManeuver === 'function' ? nextManeuver() : null;
+  if (man && man.arrive && idx < stops.length) return 'Arrive · ' + spokenText(stops[idx].title);
+  if (man && man.st) return spokenText(maneuverLabel(man.st)) + (man.remain != null ? ' · ' + spokenDist(man.remain) : '');
+  if (lastNavSpokenText) return spokenText(lastNavSpokenText);
+  const first = typeof firstTurnCue === 'function' ? firstTurnCue() : '';
+  if (first) return spokenText(first);
+  return driveMode ? 'Follow the spoken turn cues' : 'Depart the lot to hear the first turn';
+}
+function syncCabTelemetry(){
+  const cue = $('cabCue');
+  if (cue) cue.textContent = cabCueText();
+  const mic = $('cabMic');
+  if (!mic) return;
+  const listening = typeof driveListenOn !== 'undefined' && driveListenOn;
+  if (driveMode && listening) mic.textContent = 'MIC LISTENING · next stop · repeat · flag stop · park';
+  else if (voiceOn) mic.textContent = 'VOICE ON · next stop · repeat · flag stop · park';
+  else mic.textContent = 'VOICE READY · cues start on depart';
+  mic.classList.toggle('on', !!(listening || voiceOn));
+}
+function syncParkChrome(){
+  const parked = !driveMode && stops.length > 0;
+  document.body.classList.toggle('parked', parked);
+  if (driveMode) setGearOpen(false);
+}
 function renderHeader(){
   const n = stops.length;
+  document.body.classList.toggle('no-route', !n);
   $('rname').textContent = n ? ROUTE.name : 'No route loaded';
-  $('progTxt').textContent = !n ? 'NO ROUTE' : progTextFor(idx);
-  $('progBar').style.width = (n ? Math.min(idx, n) / n * 100 : 0) + '%';
-  $('backBtn').disabled = idx === 0;
-  $('nextBtn').disabled = idx >= n;
-  const nxt = idx + 1 < n ? stops[idx + 1] : null;
+  $('progTxt').textContent = !n ? '' : (idx >= n ? 'COMPLETE' : progTextFor(idx));
+  $('progBar').style.width = progressPct() + '%';
+  if ($('backBtn')) $('backBtn').disabled = !n || idx >= n || prevActiveIndex(idx) < 0;
+  if ($('nextBtn')) $('nextBtn').disabled = !n || idx >= n;
+  const nxtI = nextActiveIndex(idx + 1);
+  const nxt = nxtI < n ? stops[nxtI] : null;
   const cur = idx < n ? stops[idx] : null;
-  $('nextBtn').innerHTML = idx >= n - 1 ? 'FINISH &#9654;'
-    : (nxt && cur && nxt.runNo !== cur.runNo) ? 'SERVED · NEXT RUN &#9654;'
-    : 'SERVED &#9654;';
-  $('skipBtn').disabled = idx >= n;
+  const lot = actionLabel(cur, (!nxt && n > 0 && idx < n) || (idx >= n - 1 && n > 0 && !nxt));
+  if ($('nextBtn')) $('nextBtn').innerHTML = lot || 'SERVED &#9654;';
+  if ($('hudNext')) $('hudNext').innerHTML = lot || 'SERVED &#9654;';
+  if ($('driveBtn')){
+    $('driveBtn').style.display = (!n || idx >= n) ? 'none' : '';
+    $('driveBtn').textContent = cabCtaLabel();
+  }
+  if ($('skipBtn')) $('skipBtn').disabled = !n || idx >= n;
+  syncTierTimeLine();
+  syncParkChrome();
 }
 
 function ridersHtml(i){
@@ -2023,17 +2568,18 @@ function ridersHtml(i){
 function renderCard(){
   const el = $('card');
   if (!stops.length){
-    el.innerHTML = `<div class="complete"><div class="check" style="color:var(--mut)">&#9881;</div><h2>NO ROUTE LOADED</h2>
-      <p>Tap the gear to import a route sheet (PDF, photo, or pasted text).</p>
-      <button class="btn big" id="emptyAdminBtn">OPEN ADMIN</button></div>`;
+    el.innerHTML = `<div id="emptyCard"><h2>No route loaded</h2>
+      <p>Import a route sheet to begin. The map stays ready underneath.</p>
+      <button class="btn big primary" id="emptyAdminBtn">Import Route Sheet</button></div>`;
     $('emptyAdminBtn').onclick = openAdmin;
     return;
   }
   if (idx >= stops.length){
+    const doneCounts = activeTierCounts();
     el.innerHTML = `<div class="complete"><div class="check">&#10003;</div><h2>Run Complete</h2>
-      <p>${stops.length} stops &middot; ${totalPickups()} pickups</p>
-      <button class="btn big" id="homeCardBtn">Return to Home</button>
-      <button class="btn big next" id="pmCardBtn" style="margin-top:8px">Switch to PM Run</button>
+      <p>${esc(runLabelFor(selectedPeriod, selectedTier))} &middot; ${doneCounts.total} stops</p>
+      <button class="btn big next" id="homeCardBtn">DONE</button>
+      <button class="btn big" id="pmCardBtn" style="margin-top:8px">Switch to PM</button>
       <button class="btn" id="restartBtn" style="margin-top:8px">RESTART ROUTE</button></div>`;
     $('homeCardBtn').onclick = returnHome;
     $('pmCardBtn').onclick = switchToPmRun;
@@ -2041,55 +2587,43 @@ function renderCard(){
     return;
   }
   const s = stops[idx];
-  const runBit = s.runLabel ? esc(s.runLabel) + ' &middot; ' : '';
-  const stopBit = isTurnaround(s) ? 'TURNAROUND' : isDepot(s) ? 'BUS LOT' : `Stop ${s.runStop || (idx + 1)}/${s.runTotal || stops.length}`;
-  const banners = s.notes.map(n => `<div class="banner ${n.t}"><span class="tag">${LABELS[n.t] || 'NOTE'}</span><span class="txt">${esc(n.text)}</span></div>`).join('');
+  const runBit = esc(previewAllTiers ? (s.runLabel || runLabelFor(selectedPeriod, selectedTier)) : runLabelFor(selectedPeriod, selectedTier)) + ' &middot; ';
+  const stopBit = isTurnaround(s) ? 'TURNAROUND' : isDepot(s) ? 'BUS LOT' : `Stop ${s.runStop || 1}/${s.runTotal || activeTierCounts().total || 1}`;
+  const noteText = n => String((n && n.text) || '').replace(/^(medical data|student notes|comments?)\s*:?\s*/i, '').trim();
+  const usefulNotes = (s.notes || []).filter(n => noteText(n));
+  const critical = usefulNotes.filter(n => n.t === 'medical');
+  const restNotes = usefulNotes.filter(n => n.t !== 'medical');
+  const banners = restNotes.map(n => `<div class="banner ${n.t}"><span class="tag">${LABELS[n.t] || 'NOTE'}</span><span class="txt">${esc(n.text)}</span></div>`).join('');
+  const medBanners = critical.map(n => `<div class="banner medical"><span class="tag">MEDICAL</span><span class="txt">${esc(n.text)}</span></div>`).join('');
   const combo = isCombinedStop(s) ? `<span class="comboTag">COMBINED · ${pickCount(s)} expected</span>` : '';
   const schoolBits = schoolBitsHtml(s);
   const aaBits = aaBitsHtml(s);
   const parentBit = parentRequired(s) ? `<div class="banner parentAlert"><span class="tag">PARENT / DESIGNEE REQUIRED</span><span class="txt">${esc(s.title)}</span></div>` : '';
-  if (isTurnaround(s) || isDepot(s)){
-    el.innerHTML = `
-      <div class="kicker">${runBit}${stopBit}${s.time ? ' &middot; ' + esc(s.time) : ''}</div>
-      <div class="title">${esc(s.title)}</div>
-      <div class="town">${esc(s.town)}</div>
-      <div class="banner turnaround"><span class="tag">${isDepot(s) ? 'BUS LOT' : 'TURNAROUND'}</span>
-        <span class="txt">${isDepot(s) ? 'Bus lot / origin — not counted as a student stop.' : 'Turn around here — no student pickup or drop-off.'}</span></div>
-      ${aaBits}
-      ${parentBit}
-      ${schoolBits}
-      <div class="stats"><div class="stat" id="distStat"><div class="lbl">Distance</div>
-        <div class="big"><span id="distV">--</span><small id="distU"></small></div>
-        <div class="subtxt" id="distSub"></div></div></div>
-      ${banners}`;
-    bindSchoolBits();
-    updateDist(lastDist); return;
+  const flagBit = stopFlagged(s) ? '<span class="flagBadge">FLAGGED</span>' : '';
+  const summaryBits = [];
+  if (isDepot(s)) summaryBits.push('Bus lot origin');
+  else if (isTurnaround(s)) summaryBits.push('Turnaround');
+  else {
+    if (s.kind !== 'drop') summaryBits.push(`${pickCount(s)} pickup${pickCount(s) === 1 ? '' : 's'}`);
+    if (s.kind !== 'pickup') summaryBits.push(`${dropCount(s)} drop-off${dropCount(s) === 1 ? '' : 's'}`);
   }
-  const showPick = s.kind !== 'drop', showDrop = s.kind !== 'pickup';
-  const aboard = ridersAboardBefore(idx);
+  if (s.time) summaryBits.push(s.time);
+  const summary = `<div class="sumCard" id="distStat">
+      <div class="sumLine"><span id="distV">--</span> <small id="distU"></small> · ${esc(summaryBits.join(' · '))}</div>
+      <div class="sumMeta" id="distSub">${s.time ? 'ETA ' + esc(s.time) : 'ETA after GPS or Simulate Drive'}</div>
+      <div id="cabCue">Depart the lot to hear the first turn</div>
+      <div id="cabMic">VOICE READY · cues start on depart</div>
+    </div>`;
   el.innerHTML = `
-    <div class="kicker">${runBit}${stopBit}${s.time ? ' &middot; ' + esc(s.time) : ''}${combo}</div>
-    <div class="title">${esc(s.title)}</div>
+    <div class="kicker">${stopBit}${flagBit}${combo}</div>
+    <div class="title">${esc(/^(START|STOP|DEST)\b/i.test(s.title) ? s.title : ((isDepot(s) ? 'START' : 'STOP') + ' · ' + s.title))}</div>
     <div class="town">${esc(s.town)}</div>
-    <div class="stats ${showPick && showDrop ? 'three' : ''}">
-      <div class="stat" id="distStat"><div class="lbl">Distance</div>
-        <div class="big"><span id="distV">--</span><small id="distU"></small></div>
-        <div class="subtxt" id="distSub"></div></div>
-      ${showPick ? `<div class="stat pick"><div class="lbl">${isCombinedStop(s) ? 'Expected' : 'Pickups'}</div>
-        <div class="big">${pickCount(s)}</div>
-        <div class="subtxt">${isCombinedStop(s) ? pickCount(s) + ' pickup' + (pickCount(s) === 1 ? '' : 's') + ' expected' : aboard + ' aboard now'}</div></div>` : ''}
-      ${showDrop ? `<div class="stat drop"><div class="lbl">Drop-offs</div>
-        <div class="big">${dropCount(s)}</div>
-        <div class="subtxt">${showPick ? 'getting off' : aboard + ' aboard now'}</div></div>` : ''}
-    </div>
-    ${aaBits}
-    ${parentBit}
-    ${schoolBits}
-    ${banners}
-    ${ridersHtml(idx)}`;
+    ${summary}
+    ${medBanners}${parentBit}`;
   bindSchoolBits();
   updateDist(lastDist);
-  updateRevealUi();
+  syncCabTelemetry();
+  if (!isTurnaround(s) && !isDepot(s)) updateRevealUi();
 }
 
 function updateDist(d){
@@ -2099,8 +2633,10 @@ function updateDist(d){
   const stat = $('distStat'), sub = $('distSub');
   if (d == null){
     v.textContent = '--'; $('distU').textContent = '';
-    sub.textContent = (idx < stops.length && !hasPt(stops[idx])) ? 'No map point \u00B7 use NEXT' : 'Start GPS or Simulate Drive';
-    stat.classList.remove('near'); return;
+    sub.textContent = (idx < stops.length && !hasPt(stops[idx])) ? 'No map point' : 'ETA after GPS or Simulate Drive';
+    stat.classList.remove('near');
+    syncCabTelemetry();
+    return;
   }
   const f = fmtDist(d);
   v.textContent = f.v; $('distU').textContent = f.u;
@@ -2110,6 +2646,7 @@ function updateDist(d){
   if (isTurnaround(s)) sub.textContent = inFence ? 'AT TURNAROUND' : (d <= am ? 'Turnaround ahead' : 'Turn around here \u00B7 no students');
   else if (isDepot(s)) sub.textContent = inFence ? 'AT BUS LOT' : (d <= am ? 'Bus lot ahead' : 'Origin \u00B7 not a student stop');
   else sub.textContent = inFence ? 'AT STOP' : (d <= am ? 'Approaching' : 'Trigger ' + Math.round(fm*3.28) + ' ft' + (isCampusStop(s) ? ' (campus)' : ''));
+  syncCabTelemetry();
 }
 
 function renderAll(){
@@ -2148,8 +2685,10 @@ function setAssetId(v){
 }
 function syncAssetUi(){
   const id = assetNoOf();
+  const label = id === FLEX_ASSET ? 'UNASSIGNED / FLEX' : id;
   if ($('assetIdIn') && document.activeElement !== $('assetIdIn')) $('assetIdIn').value = id === FLEX_ASSET ? '' : id;
-  if ($('driveAsset')) $('driveAsset').textContent = id === FLEX_ASSET ? 'UNASSIGNED / FLEX' : id;
+  if ($('driveAsset')) $('driveAsset').textContent = label;
+  if ($('assetPill')) $('assetPill').textContent = label;
   if ($('assetNoIn') && document.activeElement !== $('assetNoIn')) $('assetNoIn').value = id === FLEX_ASSET ? '' : id;
 }
 function powerStatusOf(){ return powerOn ? 'ON' : 'OFF'; }
@@ -2187,14 +2726,14 @@ function aaBitsHtml(s){
   const street = s.street || streetFromTitle(s.title);
   const loc = [house, street].filter(Boolean).join(' ') || s.title;
   const pwr = powerStatusOf();
-  return `<div class="schoolBits">
+  return `<details class="fold"><summary>Route details</summary><div class="schoolBits">
     <div class="sb"><span>FLEET ASSET</span>${esc(assetNoOf())}</div>
     <div class="sb"><span>LOCATION</span>${esc(loc)}${s.town ? ' · ' + esc(s.town) : ''}</div>
     <div class="sb"><span>STOP TYPE</span>${esc(aaStopTypeOf(s))}</div>
     <div class="sb"><span>POWER</span><span class="powerTag ${pwr === 'ON' ? 'on' : 'off'}">${pwr}</span></div>
     <div class="sb"><span>START → END</span>${esc(startPointOf() || '—')} → ${esc(endPointOf() || '—')}</div>
     <div class="sb"><span>STOP DATE / TIME</span>${esc(stopWhen(s))}</div>
-  </div>`;
+  </div></details>`;
 }
 function saveWants(){ try { localStorage.setItem(WANTS_KEY, JSON.stringify(wants)); } catch(e){} }
 function syncWantsUi(){
@@ -2224,7 +2763,8 @@ function postedSpeedOf(s){
 }
 function distToActiveLeg(){
   if (!pos || idx >= stops.length) return null;
-  const from = idx > 0 ? idx - 1 : idx;
+  const prevDist = prevActiveIndex(idx);
+  const from = prevDist >= 0 ? prevDist : idx;
   const path = pathPtsForLeg(from);
   if (!path.length) return hasPt(stops[idx]) ? haversine(pos, stops[idx]) : null;
   let best = Infinity;
@@ -2287,9 +2827,12 @@ function updateParentBanner(){
 function updateRunCompleteUi(){
   const box = $('runComplete'), txt = $('runCompleteTxt');
   const done = stops.length && idx >= stops.length;
-  if (box) box.classList.toggle('show', !!(driveMode && done));
+  if (box) box.classList.toggle('show', !!done);
   if (txt) txt.textContent = done ? `${stops.length} stops · ${totalPickups()} pickups` : '';
-  if (driveMode && done) document.body.classList.add('controls-open');
+  if (done && !runCompleteTimer){
+    runCompleteTimer = setTimeout(() => { runCompleteTimer = null; returnHome(); }, 12000);
+  }
+  if (!done && runCompleteTimer){ clearTimeout(runCompleteTimer); runCompleteTimer = null; }
 }
 function updateDriveChrome(){
   const stopEl = $('driveStop'), etaEl = $('driveEta');
@@ -2304,7 +2847,7 @@ function updateDriveChrome(){
     etaEl.textContent = sched ? `${clock} · ETA ${sched}` : clock;
   }
   const bar = $('driveProgBar');
-  if (bar) bar.style.width = (stops.length ? Math.min(idx, stops.length) / stops.length * 100 : 0) + '%';
+  if (bar) bar.style.width = progressPct() + '%';
   updateWantHuds();
   updateParentBanner();
   updateRunCompleteUi();
@@ -2366,10 +2909,10 @@ function applyVoiceEdit(text){
     showVoiceOut('Synced to Sandbox Outbox · ' + t);
   }, 500);
 }
-function startVoiceEdit(){
+async function startVoiceEdit(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR){
-    const typed = prompt('Voice capture unavailable. Type a sandbox stop edit:');
+    const typed = await askPrompt('Voice capture is unavailable. Type the stop edit.', { title: 'Stop edit', placeholder: 'Optional note' });
     if (typed != null) applyVoiceEdit(typed);
     else showVoiceOut('Queued (Sandbox)');
     return;
@@ -2381,8 +2924,8 @@ function startVoiceEdit(){
     const said = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
     applyVoiceEdit(said);
   };
-  rec.onerror = () => {
-    const typed = prompt('Voice capture unavailable. Type a sandbox stop edit:');
+  rec.onerror = async () => {
+    const typed = await askPrompt('Voice capture is unavailable. Type the stop edit.', { title: 'Stop edit', placeholder: 'Optional note' });
     if (typed != null && String(typed).trim()) applyVoiceEdit(typed);
     else {
       const entry = { at:new Date().toISOString(), route:ROUTE.name || '', idx, title:(stops[idx] && stops[idx].title) || '', transcript:'', status:'Queued (Sandbox)' };
@@ -2391,9 +2934,11 @@ function startVoiceEdit(){
     }
   };
   try { rec.start(); } catch(e){
-    const typed = prompt('Voice capture unavailable. Type a sandbox stop edit:');
-    if (typed != null) applyVoiceEdit(typed);
-    else showVoiceOut('Queued (Sandbox)');
+    askPrompt('Voice capture is unavailable. Type the stop edit.', { title: 'Stop edit', placeholder: 'Optional note' }).then(typed => {
+      if (typed != null) applyVoiceEdit(typed);
+      else showVoiceOut('Queued');
+    });
+    return;
   }
 }
 function profileStub(kind){
@@ -2454,7 +2999,21 @@ function renderHud(){
   if (nt){ hn.className = nt.t; hn.innerHTML = `<b>${esc(LABELS[nt.t] || '')}</b>${esc(nt.text.length > 90 ? nt.text.slice(0, 88) + '\u2026' : nt.text)}`; hn.style.display = 'block'; }
   else hn.style.display = 'none';
   $('hudNext').disabled = false; if ($('hudSkip')) $('hudSkip').disabled = false; if ($('hudUndo')) $('hudUndo').disabled = idx === 0;
+  const man = nextManeuver();
+  if ($('hudManeuver')){
+    if (man && man.arrive) $('hudManeuver').textContent = 'Arrive · ' + spokenText(s.title);
+    else if (man && man.st) $('hudManeuver').textContent = spokenText(maneuverLabel(man.st)) + (man.remain != null ? ' · ' + spokenDist(man.remain) : '');
+    else $('hudManeuver').textContent = lastDist != null ? ('To stop · ' + fmtDist(lastDist).v + ' ' + fmtDist(lastDist).u) : 'Next maneuver';
+  }
+  syncDriveVoicePill();
+  syncCabTelemetry();
   updateHud(); updateHeadUi(); updateTurnBanner(); updateDriveChrome();
+}
+function syncDriveVoicePill(){
+  const pill = $('hudVoicePill');
+  if (!pill) return;
+  pill.textContent = voiceOn ? 'VOICE ON' : 'VOICE OFF';
+  pill.classList.toggle('on', !!voiceOn);
 }
 
 // While driving, nothing may leave the phone: fetch / XHR / beacons are switched off.
@@ -2485,10 +3044,13 @@ function forceLineOn(){
   try { applyMapTheme(); } catch(e){}
 }
 function setDrive(on){
-  driveMode = on;
-  document.body.classList.toggle('drive', on);
+  driveMode = !!on;
+  isDriving = driveMode;
+  document.body.classList.toggle('drive', driveMode);
+  document.body.classList.toggle('driving', isDriving);
   document.body.classList.remove('controls-open');
   setToolsOpen(false);
+  setGearOpen(false);
   if (on){ forceLineOn(); resetNavProgress(); }
   lockNet(on);
   if (on){
@@ -2496,12 +3058,18 @@ function setDrive(on){
       if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI:'hide' }).catch(() => {}); } catch(e){}
     keepAwake();
     maybeStartWindowAlerts();
+    if (!voiceOn && hasVoice){ voiceOn = true; setVoiceUi(); }
+    startDriveListen();
   } else {
+    stopDriveListen();
     try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch(e){}
     const rc = $('runComplete'); if (rc) rc.classList.remove('show');
   }
+  renderHeader();
+  renderCard();
   renderHud();
   updateDriveChrome();
+  syncParkChrome();
   refreshMap();
   bumpMapSize();
   follow = true; $('recenter').style.display = 'none'; fit(true);
@@ -2512,41 +3080,136 @@ function setDrive(on){
   setTimeout(() => { bumpMapSize(); if (follow) fit(true); }, 700);
 }
 $('driveBtn').onclick = async () => {
+  if (driveMode){
+    document.body.classList.remove('controls-open');
+    setDrive(false);
+    if (sim) stopSim();
+    return;
+  }
   if (!stops.length){ toast('Load a route first (gear icon)'); return; }
   forceLineOn();
   await ensureNavLegs();
+  if (stops[idx] && isDepot(stops[idx]) && statusOf(idx) === 'pending') markAndAdvance('served');
   if (!gpsUserOff && gpsWatch == null && !sim) startGps();
   setDrive(true);
+  announceDepartCue();
   checkDepartTimeAlert();
 };
 $('hudExit').onclick = () => { document.body.classList.remove('controls-open'); setDrive(false); };
+if ($('hudPark')) $('hudPark').onclick = () => { document.body.classList.remove('controls-open'); setDrive(false); if (sim) stopSim(); };
+if ($('hudVoicePill')) $('hudVoicePill').onclick = () => { if ($('voiceBtn')) $('voiceBtn').click(); syncDriveVoicePill(); };
+if ($('hudPtt')) $('hudPtt').onclick = () => startDriveListen();
+let driveListenOn = false;
+let driveRec = null;
+function handleDriveSaid(said){
+  const text = String(said || '').toLowerCase();
+  if (/\bpark\b/.test(text)){
+    if (sim) stopSim();
+    if (driveMode) setDrive(false);
+    return;
+  }
+  if (/\bnext stop\b/.test(text)){
+    const s = stops[idx];
+    if (s) speakNow('Next stop, ' + spokenText(s.title));
+    return;
+  }
+  if (/\brepeat\b/.test(text)){
+    if (lastNavSpokenText) speakNow(lastNavSpokenText);
+    return;
+  }
+  if (/\bflag(?:\s+stop)?\b/.test(text)){
+    if (sim) stopSim();
+    if (driveMode) setDrive(false);
+    openFlagModal();
+  }
+}
+function stopDriveListen(){
+  driveListenOn = false;
+  try { if (driveRec) driveRec.stop(); } catch(e){}
+  driveRec = null;
+  if ($('hudPtt')) $('hudPtt').textContent = 'LISTEN';
+  syncCabTelemetry();
+}
+function startDriveListen(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ syncCabTelemetry(); return; }
+  if (driveListenOn && driveRec) return;
+  try {
+    const rec = new SR();
+    rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1; rec.continuous = true;
+    driveRec = rec;
+    driveListenOn = true;
+    if ($('hudPtt')) $('hudPtt').textContent = 'LISTENING';
+    rec.onresult = ev => {
+      const said = String(ev.results && ev.results[ev.results.length - 1] && ev.results[ev.results.length - 1][0] && ev.results[ev.results.length - 1][0].transcript || '');
+      handleDriveSaid(said);
+    };
+    rec.onend = () => {
+      if (driveMode && driveListenOn){
+        try { rec.start(); } catch(e){ driveListenOn = false; }
+      } else {
+        driveListenOn = false;
+        if ($('hudPtt')) $('hudPtt').textContent = 'LISTEN';
+      }
+      syncCabTelemetry();
+    };
+    rec.onerror = () => { if (!driveMode) stopDriveListen(); };
+    rec.start();
+    syncCabTelemetry();
+  } catch(e){
+    driveListenOn = false;
+    driveRec = null;
+    syncCabTelemetry();
+  }
+}
 $('hudNext').onclick = () => markAndAdvance('served');
 if ($('hudSkip')) $('hudSkip').onclick = () => markAndAdvance('skipped');
 if ($('hudUndo')) $('hudUndo').onclick = () => goBack();
 if ($('hudRestartRun')) $('hudRestartRun').onclick = () => restartRun();
 if ($('hudVoiceEdit')) $('hudVoiceEdit').onclick = startVoiceEdit;
 if ($('hudModeLeg')) $('hudModeLeg').onclick = () => { fitActiveLeg(); toast('Active leg framed'); };
-function setToolsOpen(on){
-  const drawer = $('toolsDrawer');
-  if (drawer) drawer.classList.toggle('open', !!on);
-  if ($('toolsBtn')) $('toolsBtn').textContent = on ? 'TOOLS · OPEN' : 'TOOLS';
-  if ($('hudTools')) $('hudTools').textContent = on ? 'TOOLS · OPEN' : 'TOOLS';
-  if (driveMode){
-    document.body.classList.toggle('controls-open', !!on);
-    bumpMapSize();
-    setTimeout(() => { bumpMapSize(); if (follow) fit(true); }, 80);
-  }
+function setGearOpen(on){
+  const menu = $('gearMenu');
+  if (menu) menu.classList.toggle('open', !!on && !driveMode);
+  if ($('toolsBtn')) $('toolsBtn').textContent = on && !driveMode ? 'TOOLS · OPEN' : 'TOOLS';
 }
-function toggleTools(){ setToolsOpen(!($('toolsDrawer') && $('toolsDrawer').classList.contains('open'))); }
+function setToolsOpen(on){
+  setGearOpen(!!on);
+  if ($('hudTools')) $('hudTools').textContent = on ? 'TOOLS · OPEN' : 'TOOLS';
+}
+function toggleTools(){ setGearOpen(!($('gearMenu') && $('gearMenu').classList.contains('open'))); }
 if ($('toolsBtn')) $('toolsBtn').onclick = toggleTools;
 if ($('hudTools')) $('hudTools').onclick = toggleTools;
 if ($('hudControls')) $('hudControls').onclick = toggleTools;
 if ($('hudVoice')) $('hudVoice').onclick = () => { if ($('voiceBtn')) $('voiceBtn').click(); };
+if ($('gearCloseBtn')) $('gearCloseBtn').onclick = () => setGearOpen(false);
+if ($('gearAdminBtn')) $('gearAdminBtn').onclick = () => { setGearOpen(false); openAdmin(); };
 if ($('assetIdIn')){
   $('assetIdIn').onchange = () => setAssetId($('assetIdIn').value);
   $('assetIdIn').oninput = () => { if ($('assetIdIn').value.trim()) setAssetId($('assetIdIn').value); };
 }
 if ($('assetFlexBtn')) $('assetFlexBtn').onclick = () => setAssetId(FLEX_ASSET);
+function layoutKind(){
+  const w = window.innerWidth || 1280;
+  return w >= 1024 ? 'desktop' : w >= 768 ? 'tablet' : 'phone';
+}
+function setPanelOpen(open){
+  document.body.classList.toggle('drawer-closed', !open);
+  document.body.classList.remove('sheet-collapsed');
+  setTimeout(() => { try { map.invalidateSize(); } catch(e){} }, 200);
+}
+function syncPanelChrome(){
+  document.body.classList.remove('sheet-collapsed');
+}
+if ($('drawerHandle')) $('drawerHandle').onclick = () => {
+  setPanelOpen(document.body.classList.contains('drawer-closed'));
+};
+if ($('sheetHandle')) $('sheetHandle').onclick = () => {
+  setPanelOpen(document.body.classList.contains('drawer-closed'));
+};
+if (layoutKind() !== 'desktop') document.body.classList.add('drawer-closed');
+syncPanelChrome();
+window.addEventListener('resize', () => { syncPanelChrome(); syncHeaderH(); map.invalidateSize(); });
 syncAssetUi();
 
 /* =========================================================
@@ -2566,9 +3229,9 @@ function needsBusCheck(i){
   const s = stops[i];
   if (!s) return true;
   if (isCampusStop(s)) return true;
-  const nxt = stops[i + 1];
+  const nxt = stops[nextActiveIndex(i + 1)];
   if (!nxt) return true;
-  return nxt.runNo !== s.runNo;                 // end of a school-tier run
+  return stopTier(nxt) !== stopTier(s) || stopPeriod(nxt) !== stopPeriod(s);
 }
 function setHeadOn(on){
   headOn = !!on;
@@ -2752,21 +3415,33 @@ function go(i, opts){
   if (idx !== prev && isDepot(stops[prev])) checkDepartTimeAlert();
   if (idx >= stops.length){ stopSim(); }
 }
-function resetRoute(){
+let runCompleteTimer = null;
+function clearRunSession(){
   stopSim();
+  cancelNavVoice();
+  clearInterval(revealTimer); revealTimer = null;
+  hideTimeAlert();
+  hideDispatchAlert();
+  if (runCompleteTimer){ clearTimeout(runCompleteTimer); runCompleteTimer = null; }
+  const rc = $('runComplete'); if (rc) rc.classList.remove('show');
+  const bar = $('progBar'); if (bar) bar.style.width = '0%';
+  const dbar = $('driveProgBar'); if (dbar) dbar.style.width = '0%';
+}
+function resetRoute(){
+  clearRunSession();
   resetStopStatus();
   resetHeadcount();
   resetTimeAlertFlags();
-  closeSheet(); go(0);
+  closeSheet(); go(nextActiveIndex(0));
   buildMapLayers(); renderAll();
+  if ($('progBar')) $('progBar').style.width = '0%';
 }
 function restartRun(){
   if (!stops.length){ toast('Load a route first'); return; }
-  stopSim();
-  const run = currentRunNo();
-  let start = stops.findIndex(s => (s.runNo || 0) === run);
-  if (start < 0) start = 0;
-  for (let i = 0; i < stops.length; i++) if ((stops[i].runNo || 0) === run) stopStatus[i] = 'pending';
+  if (driveMode) setDrive(false);
+  clearRunSession();
+  resetActiveRunProgress();
+  const start = nextActiveIndex(0);
   resetTrackState();
   lastSpokenStopKey = '';
   closeSheet();
@@ -2774,14 +3449,14 @@ function restartRun(){
   buildMapLayers();
   renderAll();
   fitActiveLeg();
+  if ($('progBar')) $('progBar').style.width = '0%';
   toast('Run restarted');
 }
 const goNext = () => markAndAdvance('served');
 const goSkip = () => markAndAdvance('skipped');
 const goBack = () => {
-  if (idx <= 0) return;
-  let j = idx - 1;
-  while (j > 0 && isPlaceholder(stops[j])) j--;
+  const j = prevActiveIndex(idx);
+  if (j < 0) return;
   go(j, { announce:true });
   stopStatus[idx] = 'pending';           // re-open this stop; prior log counts stay
   rearmIdx = idx;                        // UNDO: don't re-trigger until the bus has left once
@@ -2789,11 +3464,12 @@ const goBack = () => {
 };
 function skipHidden(i, dir){
   let n = Math.max(0, Math.min(stops.length, i));
+  const hide = j => j < stops.length && (isPlaceholder(stops[j]) || !onActiveRun(j));
   if (dir < 0){
-    while (n > 0 && n < stops.length && isPlaceholder(stops[n])) n--;
-    while (n < stops.length && isPlaceholder(stops[n])) n++;
+    while (n > 0 && n < stops.length && hide(n)) n--;
+    if (n < stops.length && hide(n)) n = nextActiveIndex(0);
   } else {
-    while (n < stops.length && isPlaceholder(stops[n])) n++;
+    while (n < stops.length && hide(n)) n++;
   }
   return n;
 }
@@ -2801,7 +3477,10 @@ $('nextBtn').onclick = goNext;
 $('skipBtn').onclick = goSkip;
 $('backBtn').onclick = goBack;
 if ($('restartRunBtn')) $('restartRunBtn').onclick = restartRun;
+if ($('restartRunToolsBtn')) $('restartRunToolsBtn').onclick = restartRun;
 if ($('restartRunSheetBtn')) $('restartRunSheetBtn').onclick = restartRun;
+if ($('skipBtnAdv')) $('skipBtnAdv').onclick = goSkip;
+if ($('backBtnAdv')) $('backBtnAdv').onclick = goBack;
 
 /* =========================================================
    POSITION / GEOFENCE
@@ -2904,7 +3583,7 @@ function dwellStep(d, fm, v, src, now){
   const minServe = MIN_SERVE_MS;
   // Stacked cluster (real GPS): after a real dwell, advance without requiring a drive-away.
   if (dwell.slowMs >= minServe){
-    const nxt = stops[idx + 1];
+    const nxt = stops[nextActiveIndex(idx + 1)];
     if (!hasPt(nxt) || stopsNear(stops[idx], nxt, CLUSTER_M)){
       finishDwell('served'); return;
     }
@@ -2995,8 +3674,9 @@ function nearestPathIndex(path, p){
 }
 function pathForSimTarget(targetIdx){
   // Prefer the saved road leg that ends at targetIdx (from the previous stop).
-  if (targetIdx > 0){
-    const g = pathPtsForLeg(targetIdx - 1);
+  const prev = prevActiveIndex(targetIdx);
+  if (prev >= 0){
+    const g = pathPtsForLeg(prev);
     if (g.length >= 2) return g;
   }
   const t = stops[targetIdx];
@@ -3045,33 +3725,38 @@ function simAdvanceServed(){
   simPhase = 'drive';
   simDwell = 0;
   simPath = null; simPathI = 0; simPathKey = '';
-  if (idx < stops.length && hasPt(stops[idx])) hopSimToStop(idx);
+  announceNextStop();
 }
 async function ensureNavLegs(){
   if (!stops.length) return;
   const jobs = [];
-  for (let i = 0; i < stops.length - 1; i++){
-    if (!onActiveRun(i) && !onActiveRun(i + 1)) continue;
-    if (!hasPt(stops[i]) || !hasPt(stops[i + 1])) continue;
-    const hasLeg = Array.isArray(stops[i].leg) && stops[i].leg.length >= 2;
+  const ids = activeRunIndexes();
+  for (let k = 0; k < ids.length - 1; k++){
+    const i = ids[k], j = ids[k + 1];
+    if (!samePreviewLeg(stops[i], stops[j])) continue;
+    const hasLeg = j === i + 1
+      ? (Array.isArray(stops[i].leg) && stops[i].leg.length >= 2)
+      : (Array.isArray(stops[i].gapLeg) && stops[i].gapLeg.length >= 2);
     const hasSteps = Array.isArray(stops[i].steps) && stops[i].steps.length;
-    if (!hasLeg || !hasSteps) jobs.push(i);
+    if (!hasLeg || !hasSteps) jobs.push([i, j]);
   }
   if (!jobs.length) return;
-  toast('Loading turn-by-turn roads…');
+  if (driveMode || sim || gpsWanted) toast('Loading turn-by-turn roads…');
   let cursor = 0;
   async function worker(){
     for (;;){
       const n = cursor++; if (n >= jobs.length) return;
-      const i = jobs[n];
+      const i = jobs[n][0], j = jobs[n][1];
       try {
-        const r = await osrmPair(stops[i], stops[i + 1]);
+        const r = await osrmPair(stops[i], stops[j]);
         if (r && r.pts && r.pts.length >= 2){
-          stops[i].leg = (window.RNRoad && RNRoad.simplify) ? RNRoad.simplify(r.pts, 2) : r.pts;
-          stops[i].steps = r.steps || inferTurnsFromLeg(stops[i].leg);
+          const pts = (window.RNRoad && RNRoad.simplify) ? RNRoad.simplify(r.pts, 2) : r.pts;
+          if (j === i + 1) stops[i].leg = pts;
+          else { stops[i].gapLeg = pts; stops[i].gapLat = stops[j].lat; stops[i].gapLng = stops[j].lng; }
+          stops[i].steps = r.steps || inferTurnsFromLeg(pts);
         }
       } catch(e){
-        if (!stops[i].steps) stops[i].steps = inferTurnsFromLeg(stops[i].leg || legPts(i));
+        if (!stops[i].steps) stops[i].steps = inferTurnsFromLeg(stops[i].leg || legPts(i, j));
       }
     }
   }
@@ -3079,17 +3764,37 @@ async function ensureNavLegs(){
   try { persistActiveCalibration(); } catch(e){}
   refreshMap();
 }
+const LOT_ANCHOR = { lat: 42.404107, lng: -71.923181, title: '175 E County Rd' };
+function lotOriginStop(){
+  for (let i = 0; i < stops.length; i++){
+    if (!isDepot(stops[i]) || stopPeriod(stops[i]) !== selectedPeriod) continue;
+    if (hasPt(stops[i])) return stops[i];
+  }
+  return LOT_ANCHOR;
+}
+function freshRunStart(){
+  const start = nextActiveIndex(0);
+  return idx === start || (stops[idx] && isDepot(stops[idx]));
+}
 async function startSim(){
   if (idx >= stops.length) return;
   forceLineOn();
   resetNavProgress();
   await ensureNavLegs();
+  const lot = lotOriginStop();
+  if (lot && freshRunStart()){
+    sim = { lat: lot.lat, lng: lot.lng };
+    pos = { lat: lot.lat, lng: lot.lng, acc: 5 };
+    if (stops[idx] && isDepot(stops[idx]) && statusOf(idx) === 'pending') markAndAdvance('served');
+  }
   const t = stops[idx];
-  let from = null;
-  for (let k = idx - 1; k >= 0; k--) if (hasPt(stops[k])){ from = stops[k]; break; }
-  // start from the nearest earlier stop with a point, or ~500 m west of the target; with no coordinates at all
-  // the sim just steps through the stops on a timer ("desk test")
-  sim = hasPt(t) ? (from ? { lat:from.lat, lng:from.lng } : { lat:t.lat, lng:t.lng - 0.006 }) : { lat:0, lng:0 };
+  if (!sim){
+    let from = null;
+    const prev = prevActiveIndex(idx);
+    if (prev >= 0 && hasPt(stops[prev])) from = stops[prev];
+    else if (lot) from = lot;
+    sim = from ? { lat:from.lat, lng:from.lng } : (hasPt(t) ? { lat:t.lat, lng:t.lng } : { lat:LOT_ANCHOR.lat, lng:LOT_ANCHOR.lng });
+  }
   simWait = 0; simDwell = 0; prevFix = null;
   simPath = null; simPathI = 0; simPathKey = '';
   simPhase = 'drive';
@@ -3100,8 +3805,10 @@ async function startSim(){
   $('simBtn').innerHTML = '&#9632; STOP SIMULATION';
   $('simBtn').classList.add('warn');
   setGpsUi(); keepAwake();
-  if (hasPt(t)) onPosition(sim.lat, sim.lng, 5, 'sim', SIM_SPEED);
+  if (!voiceOn && hasVoice){ voiceOn = true; setVoiceUi(); }
   setDrive(true);
+  announceDepartCue();
+  if (hasPt(t) || sim) onPosition(sim.lat, sim.lng, 5, 'sim', SIM_SPEED);
   simTimer = setInterval(simTick, 100);
   checkDepartTimeAlert();
 }
@@ -3113,13 +3820,14 @@ function simTick(){
     return;
   }
   simWait = 0;
-  if (sim.lat === 0 && sim.lng === 0){ sim.lat = stops[idx].lat; sim.lng = stops[idx].lng - 0.006; }
+  if (sim.lat === 0 && sim.lng === 0){ sim.lat = LOT_ANCHOR.lat; sim.lng = LOT_ANCHOR.lng; }
 
   // Monotonic sim: drive → fixed dwell → idx+1. Speech never blocks or advances the tick.
   if (simPhase === 'dwell'){
     simDwell += 100;
     onPosition(sim.lat, sim.lng, 5, 'sim', 0);
     if (simDwell < SIM_DWELL_MS) return;
+    if (speechBusy()) return;
     simAdvanceServed();
     onPosition(sim.lat, sim.lng, 5, 'sim', 0);
     return;
@@ -3166,27 +3874,81 @@ document.addEventListener('visibilitychange', () => {
    VOICE + TIME ALERTS  (exceptions only — no routine stop chatter)
    ========================================================= */
 const hasVoice = 'speechSynthesis' in window;
+let preferredVoice = null;
+function pickVoice(){
+  if (!hasVoice) return null;
+  const voices = speechSynthesis.getVoices() || [];
+  const rank = v => {
+    const n = String(v.name || '').toLowerCase();
+    let s = 0;
+    if (/en(-|_)us/i.test(v.lang || '')) s += 5;
+    else if (/^en/i.test(v.lang || '')) s += 2;
+    if (v.localService) s += 2;
+    if (/natural|neural|google|microsoft|samantha|aria|jenny|guy/.test(n)) s += 3;
+    if (/compact|novelty|whisper|bad news|zarvox/.test(n)) s -= 6;
+    return s;
+  };
+  return voices.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
+}
+if (hasVoice){
+  preferredVoice = pickVoice();
+  try { speechSynthesis.addEventListener('voiceschanged', () => { preferredVoice = pickVoice(); }); } catch(e){}
+}
+function applyVoice(u){
+  u.lang = 'en-US'; u.rate = 0.98;
+  const v = preferredVoice || pickVoice();
+  if (v) u.voice = v;
+  return u;
+}
+let lastNavSpokenText = '';
+let voiceQueue = [];
+let voicePumping = false;
+function speechBusy(){
+  try {
+    if (voiceQueue.length || voicePumping) return true;
+    return !!(window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending));
+  } catch(e){ return false; }
+}
+function pumpVoice(){
+  if (!voiceOn || !hasVoice || voicePumping) return;
+  const next = voiceQueue.shift();
+  if (!next) return;
+  voicePumping = true;
+  lastNavSpokenText = next;
+  const u = applyVoice(new SpeechSynthesisUtterance(next));
+  const done = () => { voicePumping = false; pumpVoice(); };
+  u.onend = done; u.onerror = done;
+  try { speechSynthesis.speak(u); } catch(e){ done(); }
+}
 function speakNow(text){
   if (!voiceOn || !hasVoice) return;
   const t = String(text || '').trim();
   if (!t) return;
+  voiceQueue = [];
+  voicePumping = false;
   try { speechSynthesis.cancel(); } catch(e){}
-  const u = new SpeechSynthesisUtterance(t);
-  u.lang = 'en-US'; u.rate = 1.0;
-  try { speechSynthesis.speak(u); } catch(e){}
+  voiceQueue.push(t);
+  pumpVoice();
 }
-function speakNav(key, text){
+function speakNav(key, text, opts){
   if (!voiceOn || !hasVoice) return;
   const t = String(text || '').trim();
   if (!t || navSpoken[key]) return;
   navSpoken[key] = true;
-  const u = new SpeechSynthesisUtterance(t);
-  u.lang = 'en-US'; u.rate = 1.0;
-  try { speechSynthesis.speak(u); } catch(e){}
+  if (opts && opts.replace){
+    voiceQueue = [];
+    voicePumping = false;
+    try { speechSynthesis.cancel(); } catch(e){}
+  }
+  voiceQueue.push(t);
+  pumpVoice();
 }
 function cancelNavVoice(){
   navSpoken = Object.create(null);
   navVoiceLeg = '';
+  lastNavSpokenText = '';
+  voiceQueue = [];
+  voicePumping = false;
   try { speechSynthesis.cancel(); } catch(e){}
 }
 function spokenDist(m){
@@ -3199,8 +3961,12 @@ function updateNavVoice(){
   if (!voiceOn || idx >= stops.length) return;
   const leg = [store.activeId || '', idx, stops[idx] && stops[idx].title].join('|');
   if (navVoiceLeg !== leg){
+    const keepDepart = !!navSpoken.depart;
+    const keepNext = navSpoken.nextstop;
     navVoiceLeg = leg;
     navSpoken = Object.create(null);
+    if (keepDepart) navSpoken.depart = true;
+    if (keepNext === idx) navSpoken.nextstop = idx;
   }
   const dest = stops[idx];
   const man = nextManeuver();
@@ -3209,11 +3975,17 @@ function updateNavVoice(){
   const road = ((steps.find(st => st && st.n) || {}).n) || '';
   const nextRoad = (steps.find(st => isRealTurn(st) && st.n) || {}).n || '';
   if (!navSpoken.depart){
-    let msg = 'Head ' + (heading != null ? cardinalWord(heading) : 'ahead');
-    if (road) msg += ' on ' + spokenText(road);
-    if (nextRoad && nextRoad !== road) msg += ' toward ' + spokenText(nextRoad);
-    else if (dest) msg += ' toward ' + spokenText(dest.title);
-    speakNav('depart', msg);
+    const prev = prevActiveIndex(idx);
+    const leavingLot = prev >= 0 && isDepot(stops[prev]);
+    if (leavingLot){
+      const cue = firstTurnCue();
+      if (cue) speakNav('depart', cue);
+    }
+    if (dest && !isDepot(dest) && navSpoken.nextstop !== idx){
+      navSpoken.nextstop = idx;
+      speakNav('next|' + idx, 'Next stop, ' + spokenText(dest.title));
+    }
+    navSpoken.depart = true;
     if (dest && parentRequired(dest)) speakNav('parent', 'Parent or designee required at ' + spokenText(dest.title));
   }
   if (!man) return;
@@ -3226,12 +3998,50 @@ function updateNavVoice(){
   const destName = dest && dest.title && man.st.n === dest.title;
   const action = maneuverVerb(man.st).toLowerCase() + (man.st.n ? ((destName ? ' toward ' : ' onto ') + spokenText(man.st.n)) : '');
   if (man.remain <= 396 && man.remain > 110) speakNav('far|' + keyBase, 'In ' + spokenDist(man.remain) + ', ' + action);
-  if (man.remain <= 91 && man.remain > 35) speakNav('near|' + keyBase, 'In ' + spokenDist(man.remain) + ', ' + action);
-  if (man.remain <= 35) speakNav('now|' + keyBase, maneuverVerb(man.st) + (man.st.n ? ((destName ? ' toward ' : ' onto ') + spokenText(man.st.n)) : ''));
+  if (man.remain <= 91 && man.remain > 35) speakNav('near|' + keyBase, 'In ' + spokenDist(man.remain) + ', ' + action, { replace:true });
+  if (man.remain <= 35) speakNav('now|' + keyBase, maneuverVerb(man.st) + (man.st.n ? ((destName ? ' toward ' : ' onto ') + spokenText(man.st.n)) : ''), { replace:true });
 }
 function spokenText(s){
-  return String(s || '').replace(/\bSt\b/g,'Street').replace(/\bRd\b/g,'Road').replace(/\bAve\b/g,'Avenue')
-          .replace(/\bRte\b/g,'Route').replace(/&/g,'and').replace(/\//g,' ');
+  return String(s || '')
+    .replace(/^\s*(START|STOP|DEST)\s*[·.:\-]?\s*/i, '')
+    .replace(/\bRD\b/gi, 'Road').replace(/\bST\b/gi, 'Street').replace(/\bAVE\b/gi, 'Avenue')
+    .replace(/\bLN\b/gi, 'Lane').replace(/\bDR\b/gi, 'Drive').replace(/\bCIR\b/gi, 'Circle')
+    .replace(/\bHWY\b/gi, 'Highway').replace(/\bRTE\b/gi, 'Route')
+    .replace(/\bHS\b/g, 'High School').replace(/\bMS\b/g, 'Middle School').replace(/\bES\b/g, 'Elementary School')
+    .replace(/\bSt\b/g,'Street').replace(/\bRd\b/g,'Road').replace(/\bAve\b/g,'Avenue')
+    .replace(/\bRte\b/g,'Route').replace(/&/g,'and').replace(/\//g,' ');
+}
+function firstTurnCue(){
+  const steps = navSteps();
+  const turn = (steps || []).find(st => isRealTurn(st) && /left|right/i.test(String(st.m || st.modifier || st.t || '')));
+  if (!turn) return '';
+  return maneuverVerb(turn) + (turn.n ? ' onto ' + spokenText(turn.n) : '');
+}
+function currentNavLeg(){
+  return [store.activeId || '', idx, stops[idx] && stops[idx].title].join('|');
+}
+function announceDepartCue(){
+  const cue = firstTurnCue() || 'Leave the bus lot';
+  lastNavSpokenText = cue;
+  navVoiceLeg = currentNavLeg();
+  navSpoken.depart = true;
+  if ($('hudManeuver')) $('hudManeuver').textContent = spokenText(cue);
+  if (!voiceOn) return;
+  speakNav('depart', cue);
+  const dest = stops[idx];
+  if (dest && !isDepot(dest)){
+    navSpoken.nextstop = idx;
+    speakNav('next|' + idx, 'Next stop, ' + spokenText(dest.title));
+  }
+}
+function announceNextStop(){
+  if (idx >= stops.length) return;
+  const s = stops[idx];
+  if (!s || isDepot(s)) return;
+  navVoiceLeg = currentNavLeg();
+  navSpoken.nextstop = idx;
+  if (!voiceOn) return;
+  speakNav('next|' + idx, 'Next stop, ' + spokenText(s.title));
 }
 function turnaroundNotes(s){
   return (s && s.notes || []).filter(n => n && (n.t === 'turnaround' || /turn\s*-?\s*around/i.test(n.text || '')));
@@ -3276,8 +4086,8 @@ function nowMinutes(){
 }
 function currentRunNo(){
   if (!stops.length) return 1;
-  const s = idx < stops.length ? stops[idx] : stops[stops.length - 1];
-  return (s && s.runNo) || (stops[0] && stops[0].runNo) || 1;
+  const s = idx < stops.length ? stops[idx] : stops[prevActiveIndex(stops.length)];
+  return (s && s.runNo) || 1;
 }
 function hideTimeAlert(){
   const a = $('timeAlert'), h = $('timeAlertHud');
@@ -3315,13 +4125,13 @@ function schedStartMinutesForRun(run){
     ?? parseClockToMinutes(stops[0] && stops[0].time);
 }
 function checkDepartTimeAlert(){
-  if (!timeAlertsOn || !stops.length) return;
+  if (!timeAlertsOn || !stops.length || sim) return;
   const run = currentRunNo();
   if (timeAlertStartDone[run] || timeAlertMutedRun[run]) return;
   const sched = schedStartMinutesForRun(run);
   if (sched == null) return;
   const diff = nowMinutes() - sched;          // + late, − early
-  if (Math.abs(diff) <= 3) return;
+  if (Math.abs(diff) <= 3 || Math.abs(diff) > 90) return;
   timeAlertStartDone[run] = true;
   const mins = Math.abs(diff);
   const msg = diff < 0 ? `Departing ${mins} min early` : `Starting ${mins} min late`;
@@ -3330,7 +4140,7 @@ function checkDepartTimeAlert(){
     : `Starting ${mins} minute${mins === 1 ? '' : 's'} late`);
 }
 function checkSchoolTimeAlert(i){
-  if (!timeAlertsOn) return;
+  if (!timeAlertsOn || sim) return;
   const s = stops[i];
   if (!s || !(isCampusStop(s) || isSchoolEnd(s))) return;
   const run = s.runNo || currentRunNo();
@@ -3338,7 +4148,7 @@ function checkSchoolTimeAlert(i){
   const sched = parseClockToMinutes(s.time);
   if (sched == null) return;
   const diff = nowMinutes() - sched;
-  if (Math.abs(diff) <= 3) return;
+  if (Math.abs(diff) <= 3 || Math.abs(diff) > 90) return;
   timeAlertSchoolDone[run] = true;
   const mins = Math.abs(diff);
   const name = shortRunLabel(s.title, s.title || 'school');
@@ -3358,6 +4168,7 @@ function setVoiceUi(){
     $('hudVoice').textContent = label;
     $('hudVoice').classList.toggle('on', voiceOn);
   }
+  syncCabTelemetry();
 }
 function setTimeAlertUi(){
   const b = $('timeAlertBtn');
@@ -3371,6 +4182,7 @@ $('voiceBtn').onclick = () => {
   voiceOn = !voiceOn; setVoiceUi();
   if (voiceOn) speakNow('Voice on. Turn by turn guidance.');
   else cancelNavVoice();
+  syncDriveVoicePill();
 };
 $('timeAlertBtn').onclick = () => {
   timeAlertsOn = !timeAlertsOn;
@@ -3448,6 +4260,7 @@ function refreshRiders(){
 }
 function updateRevealUi(){
   const btn = $('pinBtn');
+  if (!btn) return;
   if (isRevealed()){
     const left = revealUntil - Date.now();
     btn.innerHTML = `&#128275; HIDE ${Math.ceil(left/1000)}s`;
@@ -3550,6 +4363,54 @@ if ($('moveStopBtn')) $('moveStopBtn').onclick = moveStopHere;
 if ($('hudMoveStop')) $('hudMoveStop').onclick = moveStopHere;
 if ($('exportCalBtn')) $('exportCalBtn').onclick = exportUpdatedRouteJson;
 if ($('expActiveBtn')) $('expActiveBtn').onclick = exportUpdatedRouteJson;
+
+let flagDraft = { chips: [], gps: null };
+function openFlagModal(){
+  if (!stops.length || idx >= stops.length){ toast('No current stop'); return; }
+  if (driveMode || isDriving){ toast('Park first, then flag the stop'); return; }
+  const s = stops[idx];
+  flagDraft = { chips: (s.flag && s.flag.chips) ? s.flag.chips.slice() : [], gps: (s.flag && s.flag.lat != null) ? { lat:s.flag.lat, lng:s.flag.lng } : null };
+  if ($('flagStopName')) $('flagStopName').textContent = s.title || 'Current stop';
+  if ($('flagNote')) $('flagNote').value = (s.flag && s.flag.note) || '';
+  if ($('flagChips')){
+    $('flagChips').innerHTML = FLAG_CHIPS.map(c => `<button type="button" data-chip="${esc(c)}" class="${flagDraft.chips.includes(c) ? 'on' : ''}">${esc(c)}</button>`).join('');
+  }
+  $('flagOv').classList.add('show');
+}
+function closeFlagModal(){ if ($('flagOv')) $('flagOv').classList.remove('show'); }
+function saveFlagStop(){
+  if (!stops.length || idx >= stops.length) return;
+  const s = stops[idx];
+  const note = $('flagNote') ? $('flagNote').value.trim() : '';
+  const gps = flagDraft.gps;
+  s.flag = (!flagDraft.chips.length && !note) ? null : sanitizeFlag({ chips: flagDraft.chips, note, lat: gps && gps.lat, lng: gps && gps.lng, at: new Date().toISOString() });
+  if (flagDraft.chips.includes('Moved pin here') && gps){
+    s.lat = +(+gps.lat).toFixed(6); s.lng = +(+gps.lng).toFixed(6);
+    s.snapped = false; s.olat = s.lat; s.olng = s.lng;
+  }
+  persistActiveCalibration();
+  closeFlagModal();
+  buildMapLayers(); renderAll();
+  toast(stopFlagged(stops[idx]) ? 'Stop flagged for dispatch' : 'Flag cleared');
+}
+if ($('flagChips')) $('flagChips').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-chip]');
+  if (!b) return;
+  const chip = b.dataset.chip;
+  if (flagDraft.chips.includes(chip)) flagDraft.chips = flagDraft.chips.filter(x => x !== chip);
+  else flagDraft.chips.push(chip);
+  b.classList.toggle('on', flagDraft.chips.includes(chip));
+});
+if ($('flagGpsBtn')) $('flagGpsBtn').onclick = () => {
+  if (!pos){ toast('Need GPS or Simulate Drive position'); return; }
+  flagDraft.gps = { lat: pos.lat, lng: pos.lng };
+  toast('Current position attached to this flag');
+};
+if ($('flagSaveBtn')) $('flagSaveBtn').onclick = saveFlagStop;
+if ($('flagCancelBtn')) $('flagCancelBtn').onclick = closeFlagModal;
+if ($('flagStopBtn')) $('flagStopBtn').onclick = openFlagModal;
+if ($('flagStopToolsBtn')) $('flagStopToolsBtn').onclick = openFlagModal;
+if ($('flagOv')) $('flagOv').addEventListener('click', ev => { if (ev.target === $('flagOv')) closeFlagModal(); });
 
 function compressImageFile(file){
   return new Promise((resolve, reject) => {
@@ -3759,14 +4620,14 @@ function remainingOnPath(path, target){
   return Math.max(0, endM - pathAlong.m);
 }
 function navLegIndex(){
-  if (idx <= 0) return 0;
-  return Math.max(0, idx - 1);
+  const prev = prevActiveIndex(idx);
+  return prev >= 0 ? prev : 0;
 }
 function navSteps(){
   const legIdx = navLegIndex();
   const from = stops[legIdx];
   const raw = (from && from.steps) || inferTurnsFromLeg(from && from.leg) || inferTurnsFromLeg(legPts(legIdx)) || [];
-  const dest = stops[Math.min(legIdx + 1, stops.length - 1)];
+  const dest = stops[Math.min(nextActiveIndex(legIdx + 1), Math.max(0, stops.length - 1))];
   return raw.map((st, i) => {
     if (st && st.n) return st;
     const turn = isRealTurn(st);
@@ -3860,9 +4721,10 @@ function updateTurnBanner(){
 function renderSheet(){
   const rev = isRevealed();
   const runs = Math.max(0, ...stops.map(s => s.runNo || 0));
-  $('sheetTitle').textContent = `Route Sheet \u00B7 ${runs || 1} run${runs === 1 ? '' : 's'} \u00B7 ${stops.filter(s => !isNonStudent(s)).length} stops \u00B7 ${totalPickups()} pickups`;
+  const sheetCounts = activeTierCounts();
+  $('sheetTitle').textContent = `${runLabelFor(selectedPeriod, selectedTier)} \u00B7 ${sheetCounts.total} stops`;
   $('sheetList').innerHTML = stops.map((s, i) => {
-    if (isPlaceholder(s)) return '';
+    if (isPlaceholder(s) || !onActiveRun(i)) return '';
     const st = statusOf(i);
     const cls = i === idx ? 'cur' : st === 'served' ? 'served' : st === 'skipped' ? 'skipped' : '';
     const nm = l => l.map(n => rev ? n : initials(n)).join(', ');
@@ -3877,14 +4739,16 @@ function renderSheet(){
     const notes = s.notes.map(n => `<div class="n ${n.t}">${LABELS[n.t] || 'NOTE'}: ${esc(n.text)}</div>`).join('');
     const school = [s.amEntrance && ('AM: ' + s.amEntrance), s.pmEntrance && ('PM: ' + s.pmEntrance), s.stagingBay && ('Bay: ' + s.stagingBay)].filter(Boolean).join(' · ');
     const num = st === 'served' ? '&#10003;' : st === 'skipped' ? '\u2013' : (isTurnaround(s) ? '\u21A9' : isDepot(s) ? 'LOT' : String(s.runStop || (i + 1)));
-    const runLine = s.runLabel ? `${esc(s.runLabel)} \u00B7 ` : '';
+    const runLine = `${esc(previewAllTiers ? (s.runLabel || '') : runLabelFor(selectedPeriod, selectedTier))} \u00B7 `;
     const badge = st === 'served' ? '<span class="badge served">SERVED</span>' : st === 'skipped' ? '<span class="badge skipped">SKIPPED</span>' : '';
+    const flagBadge = stopFlagged(s) ? '<span class="flagBadge">FLAGGED</span>' : '';
     return `<div class="srow ${cls}" data-i="${i}"><div class="num">${num}</div>
-      <div class="sinfo"><div class="t">${runLine}${esc(s.title)}${badge}${isCombinedStop(s) ? ' · COMBINED' : ''}</div>
+      <div class="sinfo"><div class="t">${runLine}${esc(s.title)}${badge}${flagBadge}${isCombinedStop(s) ? ' · COMBINED' : ''}</div>
       <div class="m">${esc(s.town)} &middot; ${esc(s.time)}</div>
       <div class="m">${esc(names)}</div>${school ? `<div class="m">${esc(school)}</div>` : ''}${notes}</div></div>`;
   }).join('');
   if (!stops.length) $('sheetList').innerHTML = '<p class="hint" style="font-size:16px">No route loaded. Use the gear to import one.</p>';
+  else if (!$('sheetList').children.length) $('sheetList').innerHTML = '<p class="hint" style="font-size:16px">No stops in this tier run.</p>';
   [...$('sheetList').children].forEach(el => el.onclick = () => { closeSheet(); go(+el.dataset.i, { announce:true }); });
 }
 function openSheet(){ renderSheet(); $('sheet').classList.add('show'); applyMapHeading(); }
@@ -3918,8 +4782,45 @@ function openLog(){ renderRunLog(); $('logOv').classList.add('show'); }
 function closeLog(){ $('logOv').classList.remove('show'); }
 $('logBtn').onclick = openLog;
 $('logClose').onclick = closeLog;
-$('logClear').onclick = () => {
-  if (!confirm('Clear all run logs on this device? Session map colors stay until you restart the route.')) return;
+let modalResolver = null;
+function closeAppModal(value){
+  const box = $('appModal');
+  if (box) box.classList.remove('show');
+  const resolve = modalResolver;
+  modalResolver = null;
+  if (resolve) resolve(value);
+}
+function askDialog(opts){
+  opts = opts || {};
+  return new Promise(resolve => {
+    if (modalResolver) closeAppModal(opts.input ? null : false);
+    modalResolver = resolve;
+    $('appModalTitle').textContent = opts.title || 'Confirm';
+    $('appModalMsg').textContent = opts.message || '';
+    const inp = $('appModalInput');
+    inp.hidden = !opts.input;
+    inp.type = opts.password ? 'password' : 'text';
+    inp.value = '';
+    inp.placeholder = opts.placeholder || '';
+    $('appModalCancel').style.display = opts.notice ? 'none' : '';
+    $('appModalOk').textContent = opts.ok || (opts.input ? 'Continue' : 'Confirm');
+    $('appModal').classList.add('show');
+    if (opts.input) setTimeout(() => { try { inp.focus(); } catch(e){} }, 40);
+  });
+}
+function askConfirm(message, title){
+  return askDialog({ message, title: title || 'Please confirm', ok: 'Confirm' }).then(v => v === true);
+}
+function askPrompt(message, opts){
+  return askDialog(Object.assign({ message, title: 'Enter a value', input: true }, opts || {})).then(v => (v === false || v == null) ? null : String(v));
+}
+if ($('appModalOk')) $('appModalOk').onclick = () => {
+  const inp = $('appModalInput');
+  closeAppModal(inp && !inp.hidden ? inp.value : true);
+};
+if ($('appModalCancel')) $('appModalCancel').onclick = () => closeAppModal($('appModalInput') && !$('appModalInput').hidden ? null : false);
+$('logClear').onclick = async () => {
+  if (!await askConfirm('Clear all run logs on this device? Session map colors stay until you restart the route.', 'Clear run logs')) return;
   try { localStorage.removeItem(LOG_KEY); } catch(e){}
   renderRunLog();
   $('logStatus').textContent = 'Logs cleared.'; $('logStatus').className = 'status ok';
@@ -4025,8 +4926,31 @@ function sanitizeStop(s){
     parentRequired: !!(s.parentRequired || /parent\s*\/\s*designee|parent or designee|designee required|parent required/i.test(
       [rawTitle, ...((Array.isArray(s.notes) ? s.notes : []).map(n => (n && n.text) || n))].join(' '))),
     stopDate: String(s.stopDate || s.date || '').trim(),
-    postedSpeed: (() => { const p = finNum(s.postedSpeed); return p != null && p > 0 && p < 90 ? Math.round(p) : null; })()
+    postedSpeed: (() => { const p = finNum(s.postedSpeed); return p != null && p > 0 && p < 90 ? Math.round(p) : null; })(),
+    tier: tierCode(s.tier) || String(s.tier || '').trim(),
+    period: s.period === 'PM' || s.period === 'AM' ? s.period : '',
+    tierManual: !!s.tierManual,
+    periodManual: !!s.periodManual,
+    school: String(s.school || '').trim(),
+    grade: String(s.grade || '').trim(),
+    gapLeg: sanitizeLeg(s.gapLeg),
+    gapLat: finNum(s.gapLat),
+    gapLng: finNum(s.gapLng),
+    flag: sanitizeFlag(s.flag)
   };
+}
+const FLAG_CHIPS = ['Pickup at top of street', 'Exact house', '4-corners / group corner', 'Specific house # used', 'Wrong side of road', 'Moved pin here'];
+function sanitizeFlag(f){
+  if (!f || typeof f !== 'object') return null;
+  const chips = (Array.isArray(f.chips) ? f.chips : []).map(x => String(x || '').trim()).filter(x => FLAG_CHIPS.includes(x));
+  const note = String(f.note || '').trim().slice(0, 180);
+  const lat = finNum(f.lat), lng = finNum(f.lng);
+  if (!chips.length && !note && lat == null) return null;
+  return { chips, note, lat: lat != null && Math.abs(lat) <= 90 ? lat : null, lng: lng != null && Math.abs(lng) <= 180 ? lng : null, at: String(f.at || '').trim() };
+}
+function stopFlagged(s){
+  const f = s && s.flag;
+  return !!(f && ((f.chips && f.chips.length) || f.note || f.lat != null));
 }
 function sanitizeLeg(l){
   if (!Array.isArray(l) || l.length < 2 || l.length > 4000) return null;
@@ -4044,7 +4968,7 @@ function sanitizeRoute(r){
   let stops = r.stops.map(sanitizeStop);
   try { stops = cleanNonStopRows(stops).kept; } catch(e){}
   if (!stops.length) return null;
-  stops = annotateRuns(stops, routes.length ? routes : [sanitizeMeta(r.meta)]);
+  stops = annotateRuns(stops, routes.length ? routes : [sanitizeMeta(r.meta)], r.name);
   return { name: String(r.name || '').trim() || 'Imported route', meta: sanitizeMeta(r.meta), routes, stops,
            stagingMap: sanitizeDataUrl(r.stagingMap) };
 }
@@ -4105,24 +5029,144 @@ function activateRoute(id){
   const e = store.routes.find(x => x.id === id);
   store.activeId = e ? id : '';
   persistStore();
+  if (driveMode) setDrive(false);
+  cancelNavVoice();
   applyRoute(e ? e.route : { name:'', stops:[] });
-  go(e ? skipHidden(Math.min(readPos()[id] || 0, e.route.stops.length), 1) : 0);
+  go(nextActiveIndex(0));
   closeSheet(); renderRouteBar(); renderSavedList(); updateRouteBadge();
+  if ($('progBar')) $('progBar').style.width = '0%';
 }
-const routeLabel = e => /\bPM\b/i.test(e.name) ? 'PM' : 'AM';
+const routeLabel = e => {
+  const stopsOf = e && e.route && e.route.stops || [];
+  if (stopsOf.some(s => s.period === 'PM') && !stopsOf.some(s => s.period === 'AM')) return 'PM';
+  if (stopsOf.some(s => s.period === 'AM')) return 'AM';
+  return /\bPM\b/i.test(e.name) ? 'PM' : 'AM';
+};
+function routeHasPeriod(e, period){
+  const list = e && e.route && e.route.stops || [];
+  return list.some(s => (s.period || periodOfStop(s, e.name)) === period);
+}
+function selectRun(period, tier, routeId){
+  previewAllTiers = false;
+  if (routeId && routeId !== store.activeId){
+    selectedPeriod = period || selectedPeriod;
+    selectedTier = tier || selectedTier;
+    saveRunSel();
+    draft = null;
+    activateRoute(routeId);
+  }
+  if (period === 'AM' || period === 'PM') selectedPeriod = period;
+  if (tier) selectedTier = tier;
+  if (!tierStudentCount(selectedPeriod, selectedTier)){
+    const fallbackRoute = store.routes.find(e => routeHasPeriod(e, selectedPeriod) && ['HS','MS','ES'].some(t => (e.route.stops || []).some(s => s.period === selectedPeriod && s.tier === (tier || selectedTier) && !isNonStudent(s))));
+    if (tier && fallbackRoute && fallbackRoute.id !== store.activeId){
+      selectedTier = tier;
+      saveRunSel();
+      draft = null;
+      activateRoute(fallbackRoute.id);
+    }
+    if (!tierStudentCount(selectedPeriod, selectedTier)) selectedTier = firstTierWithStops(selectedPeriod) || selectedTier;
+  }
+  saveRunSel();
+  resetStopStatus();
+  resetTrackState();
+  clearRunSession();
+  cancelNavVoice();
+  go(nextActiveIndex(0));
+  buildMapLayers();
+  renderAll();
+  renderRouteBar();
+  if ($('progBar')) $('progBar').style.width = '0%';
+  fit(true);
+  ensureNavLegs().catch(() => {});
+}
+function shortRouteName(name){
+  return String(name || '').replace(/\s*\+\s*\d+\s+more routes?/ig, '').replace(/\s+/g, ' ').trim() || 'Route';
+}
+function tierName(tier){
+  return tier === 'HS' ? 'High School' : tier === 'MS' ? 'Middle School' : tier === 'ES' ? 'Elementary' : 'Unassigned Tier';
+}
+function compactRouteName(name){
+  const s = shortRouteName(name);
+  const hit = s.match(/^(RTLD\s*\d+\s*[A-Z]?|Route\s*\d+\s*[A-Z]?)/i);
+  if (hit) return hit[1].replace(/\s+/g, ' ').trim();
+  return s.split(/\s*[·|]\s*/)[0].slice(0, 24);
+}
+function routeOptionLabel(e){
+  const period = routeHasPeriod(e, selectedPeriod) ? selectedPeriod : routeLabel(e);
+  const list = e && e.route && e.route.stops || [];
+  const tier = ['HS','MS','ES'].includes(selectedTier) && list.some(s => (s.period || period) === period && s.tier === selectedTier && !isNonStudent(s))
+    ? selectedTier
+    : (['HS','MS','ES'].find(t => list.some(s => (s.period || period) === period && s.tier === t && !isNonStudent(s))) || selectedTier);
+  const n = list.filter(s => s && !isPlaceholder(s) && !isNonStudent(s) && (s.period || period) === period && s.tier === tier).length;
+  return `${compactRouteName(e.name)} · ${period} · ${tierName(tier)} (${n})`;
+}
 function renderRouteBar(){
   const bar = $('routeBar');
-  const list = store.routes.slice().sort((a, b) => (routeLabel(a) === routeLabel(b) ? 0 : routeLabel(a) === 'AM' ? -1 : 1));
-  bar.style.display = list.length >= 2 ? 'grid' : 'none';
-  const cnt = {}; list.forEach(e => { cnt[routeLabel(e)] = (cnt[routeLabel(e)] || 0) + 1; });
-  bar.innerHTML = list.map(e => `<button data-id="${esc(e.id)}" class="${e.id === store.activeId ? 'on' : ''}">${esc(cnt[routeLabel(e)] > 1 ? e.name.slice(0, 18) : routeLabel(e))}</button>`).join('');
+  if (!bar) return;
+  const hasRoute = stops.length > 0 || store.routes.length > 0;
+  bar.classList.toggle('show', hasRoute);
+  bar.style.display = hasRoute ? 'grid' : 'none';
+  if (!hasRoute){ bar.innerHTML = ''; return; }
+  const amOn = periodHasStops('AM') || store.routes.some(e => routeHasPeriod(e, 'AM'));
+  const pmOn = periodHasStops('PM') || store.routes.some(e => routeHasPeriod(e, 'PM'));
+  const sheets = store.routes.filter(e => routeHasPeriod(e, selectedPeriod));
+  const routeOpts = (sheets.length ? sheets : store.routes).map(e => `<option value="${esc(e.id)}"${e.id === store.activeId ? ' selected' : ''}>${esc(routeOptionLabel(e))}</option>`).join('');
+  const tierOpts = ['HS','MS','ES'].map(tier => {
+    const n = tierStudentCount(selectedPeriod, tier);
+    if (!n) return '';
+    return `<option value="${tier}"${selectedTier === tier ? ' selected' : ''}>${tierName(tier)} (${n})</option>`;
+  }).join('');
+  bar.innerHTML =
+    `<select data-pick="route" aria-label="Route">${routeOpts}</select>
+     <select data-pick="period" aria-label="AM or PM">
+       <option value="AM"${selectedPeriod === 'AM' ? ' selected' : ''}${amOn ? '' : ' disabled'}>AM</option>
+       <option value="PM"${selectedPeriod === 'PM' ? ' selected' : ''}${pmOn ? '' : ' disabled'}>PM</option>
+     </select>
+     <select data-pick="tier" aria-label="School tier">${tierOpts}</select>`;
+  syncHeaderH();
 }
-$('routeBar').addEventListener('click', ev => {
-  const b = ev.target.closest('button[data-id]');
-  if (!b || b.dataset.id === store.activeId) return;
-  draft = null;                                   // the Admin table should show the route you just switched to
-  activateRoute(b.dataset.id);
+function syncHeaderH(){
+  const h = document.querySelector('header');
+  if (!h) return;
+  h.style.height = 'auto';
+  const next = Math.ceil(h.scrollHeight);
+  h.style.height = '';
+  document.documentElement.style.setProperty('--header-h', next + 'px');
+}
+$('routeBar').addEventListener('change', ev => {
+  const sel = ev.target.closest('select');
+  if (!sel) return;
+  cancelNavVoice();
+  stopSim();
+  if (sel.dataset.pick === 'period'){
+    const period = sel.value;
+    if (period === selectedPeriod && periodHasStops(period)) return;
+    const sheet = routeHasPeriod(store.routes.find(e => e.id === store.activeId) || {}, period)
+      ? store.activeId
+      : ((store.routes.find(e => routeHasPeriod(e, period)) || {}).id || '');
+    if (!sheet && !periodHasStops(period)){ toast(period + ' run is not saved yet'); renderRouteBar(); return; }
+    selectRun(period, '', sheet);
+    return;
+  }
+  if (sel.dataset.pick === 'tier'){
+    if (sel.value === selectedTier && !previewAllTiers) return;
+    selectRun(selectedPeriod, sel.value, store.activeId);
+    return;
+  }
+  if (sel.dataset.pick === 'route'){
+    if (!sel.value || sel.value === store.activeId) return;
+    draft = null;
+    activateRoute(sel.value);
+    if ($('progBar')) $('progBar').style.width = '0%';
+  }
 });
+if ($('allTiersBtn')) $('allTiersBtn').onclick = () => {
+  previewAllTiers = !previewAllTiers;
+  $('allTiersBtn').textContent = previewAllTiers ? 'ALL TIERS PREVIEW ON' : 'ALL TIERS PREVIEW OFF';
+  buildMapLayers(); renderAll(); fit(true);
+  toast(previewAllTiers ? 'All tiers preview is on for dispatch QA' : 'Driver Console is back to one tier run');
+};
 function renderSavedList(){
   const el = $('savedList');
   if (!store.routes.length){
@@ -4133,9 +5177,9 @@ function renderSavedList(){
       <div class="sname"><b>${esc(e.name)}</b><span>${e.route.stops.length} stops &middot; ${e.route.stops.filter(hasPt).length} mapped &middot; saved ${esc(new Date(e.savedAt).toLocaleDateString())}${e.id === store.activeId ? ' &middot; ACTIVE' : ''}</span></div>
       <button data-sact="use">USE</button><button data-sact="edit">EDIT</button><button class="del" data-sact="del">DELETE</button></div>`).join('');
 }
-function deleteRoute(id){
+async function deleteRoute(id){
   const e = store.routes.find(x => x.id === id); if (!e) return;
-  if (!confirm(`Delete "${e.name}"? This cannot be undone (export first if you want a copy).`)) return;
+  if (!await askConfirm(`Delete "${e.name}"? This cannot be undone. Export first if you want a copy.`, 'Delete route')) return;
   store.routes = store.routes.filter(x => x.id !== id);
   try { const p = readPos(); delete p[id]; localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch(err){}
   if (store.activeId === id) activateRoute(store.routes[0] ? store.routes[0].id : '');
@@ -4152,6 +5196,8 @@ function applyRoute(r){
   const clean = r && Array.isArray(r.stops) && r.stops.length ? (sanitizeRoute(r) || r) : { name:'', meta:{}, routes:[], stops:[] };
   if (clean && !clean.stagingMap && r && r.stagingMap) clean.stagingMap = sanitizeDataUrl(r.stagingMap);
   ROUTE = clean; stops = clean.stops;
+  applyPlaceAnchors(stops);
+  ensureRunSelection();
   powerOn = !(ROUTE.meta && ROUTE.meta.powerStatus === 'OFF');
   if (ROUTE.meta && PROFILES.includes(ROUTE.meta.districtProfile)) districtProfile = ROUTE.meta.districtProfile;
   pastPath = []; lastPathAt = 0; offRouteFlagged = false; dwellShownAt = 0;
@@ -4451,14 +5497,19 @@ function rowHtml(s, i){
   const opt = (val, label) => `<option value="${val}"${s.kind === val ? ' selected' : ''}>${label}</option>`;
   const x = JSON.stringify({ sn:s.snapped ? 1 : 0, ol:s.olat, og:s.olng, sl:s.lat, sg:s.lng, leg:s.leg, fm:s.fenceM || null,
     steps:s.steps || null, sm:s.stagingMap || '', ph:s.placeholder ? 1 : 0,
-    hn:s.houseNo || '', st:s.street || '', aa:s.aaStopType || '', sd:s.stopDate || '', ps:s.postedSpeed || null });
+    hn:s.houseNo || '', st:s.street || '', aa:s.aaStopType || '', sd:s.stopDate || '', ps:s.postedSpeed || null,
+    tm:s.tierManual ? 1 : 0, pm:s.periodManual ? 1 : 0, per:s.period || '', sch:s.school || '', gr:s.grade || '',
+    gl:s.gapLeg || null, gla:s.gapLat, gln:s.gapLng, fl:s.flag || null });
+  const tierNow = tierCode(s.tier) || 'UNASSIGNED';
+  const topt = (val, label) => `<option value="${val}"${tierNow === val ? ' selected' : ''}>${label}</option>`;
   const gopt = (val, label) => `<option value="${val}"${(s.stopGroup || 'single') === val ? ' selected' : ''}>${label}</option>`;
-  return `<tr data-i="${i}" data-route="${v(s.routeId)}" data-stype="${v(s.stopType)}" data-x="${v(x)}">
+  return `<tr data-i="${i}" data-route="${v(s.routeId)}" data-stype="${v(s.stopType)}" data-auto-tier="${v(tierNow)}" data-x="${v(x)}">
     <td class="n">${i+1}</td>
     <td><input type="text" data-f="time" value="${v(s.time)}"></td>
     <td><input type="text" data-f="title" class="${s.title ? '' : 'bad'}" value="${v(s.title)}"></td>
     <td><input type="text" data-f="town" value="${v(s.town)}"></td>
     <td><select data-f="kind">${opt('pickup', 'Pickup')}${opt('drop', 'Drop-off')}${opt('both', 'Pickup + Drop')}${opt('turnaround', 'Turnaround')}${opt('depot', 'Bus lot')}</select></td>
+    <td><select data-f="tier">${topt('HS', 'High School')}${topt('MS', 'Middle School')}${topt('ES', 'Elementary')}${topt('UNASSIGNED', 'Unassigned Tier')}</select></td>
     <td><input type="text" inputmode="numeric" data-f="expected" value="${s.expectedRiders ?? s.expected ?? ''}" title="Number of children printed on the sheet for this stop"></td>
     <td><select data-f="stopGroup">${gopt('single', 'Single')}${gopt('combined', 'Combined')}</select></td>
     <td><input type="checkbox" data-f="placeholder"${s.placeholder ? ' checked' : ''} title="Hide this placeholder waypoint from the driver list"></td>
@@ -4474,19 +5525,22 @@ function rowHtml(s, i){
 }
 function renderTable(){
   $('routeName').value = draft.name || '';
-  $('vtBody').innerHTML = draft.stops.map(rowHtml).join('');
-  const ms = (draft.routes && draft.routes.length ? draft.routes : (draft.meta && draft.meta.routeId ? [draft.meta] : []))
-    .map(metaSummary).filter(Boolean);
-  $('metaLine').innerHTML = ms.length ? '<b>Route header:</b><br>' + ms.map(esc).join('<br>') : '';
-  updateRouteBadge();
-  updateSnapNotice();
   try {
     const preview = draft.stops.map(s => Object.assign({}, s, {
       riders: (s.riders || []).slice(), dropoffs: (s.dropoffs || []).slice(),
       notes: (s.notes || []).map(n => Object.assign({}, n))
     }));
-    annotateRuns(preview, draft.routes || (draft.meta ? [draft.meta] : []));
+    annotateRuns(preview, draft.routes || (draft.meta ? [draft.meta] : []), draft.name);
+    preview.forEach((s, i) => { if (draft.stops[i] && !draft.stops[i].tierManual){ draft.stops[i].tier = s.tier; draft.stops[i].period = s.period; } });
   } catch(e){ try { updateDepotDiag(draft.stops); } catch(e2){} }
+  $('vtBody').innerHTML = draft.stops.map(rowHtml).join('');
+  const ms = (draft.routes && draft.routes.length ? draft.routes : (draft.meta && draft.meta.routeId ? [draft.meta] : []))
+    .map(metaSummary).filter(Boolean);
+  const loose = draft.stops.filter(s => !isPlaceholder(s) && !isDepot(s) && (tierCode(s.tier) || 'UNASSIGNED') === 'UNASSIGNED').length;
+  $('metaLine').innerHTML = (ms.length ? '<b>Route header:</b><br>' + ms.map(esc).join('<br>') : '') +
+    (loose ? `<div>Unassigned Tier: ${loose} stop${loose === 1 ? '' : 's'} need a tier before the Driver Console run.</div>` : '');
+  updateRouteBadge();
+  updateSnapNotice();
 }
 function syncDraft(){
   draft.name = $('routeName').value.trim();
@@ -4503,7 +5557,10 @@ function syncDraft(){
       routeId: tr.dataset.route, stopType: tr.dataset.stype, expected: g('expected'), expectedRiders: g('expected'),
       stopGroup: g('stopGroup'), placeholder: !!g('placeholder'), hidden: !!g('placeholder'), placeholderManual: true,
       amEntrance: g('amEntrance'), pmEntrance: g('pmEntrance'), stagingBay: g('stagingBay'),
-      parentRequired: !!g('parentRequired'), houseNo: x.hn, street: x.st, aaStopType: x.aa, stopDate: x.sd, postedSpeed: x.ps
+      parentRequired: !!g('parentRequired'), houseNo: x.hn, street: x.st, aaStopType: x.aa, stopDate: x.sd, postedSpeed: x.ps,
+      tier: g('tier'), tierManual: !!x.tm || (g('tier') && g('tier') !== (tr.dataset.autoTier || '')),
+      period: x.per || '', periodManual: !!x.pm, school: x.sch || '', grade: x.gr || '',
+      gapLeg: x.gl, gapLat: x.gla, gapLng: x.gln, flag: x.fl
     });
   });
   draft.meta = sanitizeMeta(Object.assign({}, draft.meta || {}, {
@@ -4573,14 +5630,19 @@ $('snapBtn').onclick = async () => {
     // 1) Prefer MassGIS centerline snap for pins (MA routes); soft-fail and keep address points.
     try {
       const la = mapped.map(s => s.lat), ln = mapped.map(s => s.lng);
-      const bbox = { minLat:Math.min(...la) - 0.015, maxLat:Math.max(...la) + 0.015, minLng:Math.min(...ln) - 0.02, maxLng:Math.max(...ln) + 0.02 };
+        const bbox = { minLat:Math.min(...la) - 0.03, maxLat:Math.max(...la) + 0.03, minLng:Math.min(...ln) - 0.04, maxLng:Math.max(...ln) + 0.04 };
       vStatus('Downloading street centerlines\u2026 0%', '');
       const lines = await RNRoad.fetchRoads(bbox, (d, t) => vStatus(`Downloading street centerlines\u2026 ${Math.round(100 * d / Math.max(1, t))}%`, ''));
       if (lines.length){
         vStatus('Snapping pins onto the street\u2026', '');
         await new Promise(r => setTimeout(r, 20));
         const G = RNRoad.build(lines);
-        sn = L.map(s => hasPt(s) ? (G.snap(s.lat, s.lng, 120) || G.snap(s.lat, s.lng, 300)) : null);
+        applyPlaceAnchors(L);
+        sn = L.map(s => {
+          if (!hasPt(s)) return null;
+          const radii = snapRadii(s);
+          return G.snap(s.lat, s.lng, radii[0]) || G.snap(s.lat, s.lng, radii[1]) || G.snap(s.lat, s.lng, radii[2]);
+        });
         L.forEach((s, i) => {
           if (!hasPt(s)) return;
           if (!sn[i]){ offRoad.push(`${i + 1} ${s.title}`); return; }
@@ -4604,11 +5666,14 @@ $('snapBtn').onclick = async () => {
     const lines2 = [
       (pinNote || 'Pins ready.') + ` Traced ${legRes.ok} road leg${legRes.ok === 1 ? '' : 's'} and saved them in the route. Review the map, then SAVE & USE ROUTE for offline use.`
     ];
-    const farSnap = L.map((s, i) => sn[i] && sn[i].d > 120 ? `${i + 1} ${s.title} (${Math.round(sn[i].d * 3.28)} ft from the street)` : null).filter(Boolean);
-    if (farSnap.length) lines2.push(`Long set-back, snapped to the nearest street (check these): ${farSnap.slice(0, 6).join('; ')}${farSnap.length > 6 ? '; \u2026' : ''}`);
-    if (offRoad.length) lines2.push(`No street within 980 ft for pin snap (kept address point; road line may still connect): ${offRoad.join('; ')}`);
-    if (legRes.fail) lines2.push(`${legRes.fail} leg${legRes.fail === 1 ? '' : 's'} could not be traced (map/sim fall back to a straight line there).`);
-    vStatus(lines2.map((l, i) => i ? '\u2022 ' + l : l).join('\n'), legRes.ok ? 'ok' : 'err');
+    const farSnap = L.map((s, i) => sn[i] && sn[i].d > 120 ? { i, label: `${i + 1} · ${s.title} · ${Math.round(sn[i].d * 3.28)} ft setback` } : null).filter(Boolean);
+    const offItems = offRoad.map(label => {
+      const n = parseInt(label, 10);
+      return { i: Number.isFinite(n) ? n - 1 : 0, label };
+    });
+    renderGeoReport({ exact: [], review: farSnap, action: offItems });
+    if (legRes.fail) lines2.push(`${legRes.fail} leg${legRes.fail === 1 ? '' : 's'} could not be traced.`);
+    vStatus(lines2.join(' '), legRes.ok ? 'ok' : 'err');
   } catch(err){
     vStatus('Could not snap to the road: ' + (err && err.message || err) + '. Check the internet connection and try again.', 'err');
   } finally { btn.disabled = false; }
@@ -4644,7 +5709,7 @@ if ($('revBtn')) $('revBtn').onclick = () => {
   // Reverse each school-tier run in place so AM HS then MS stays HS then MS.
   // Student stops inside a run go in the opposite order. The lot stays the departure/deadhead origin.
   const annotated = L.map(s => JSON.parse(JSON.stringify(s)));
-  annotateRuns(annotated, draft.routes || (draft.meta ? [draft.meta] : []));
+  annotateRuns(annotated, draft.routes || (draft.meta ? [draft.meta] : []), draft.name);
   const order = [], groups = new Map();
   annotated.forEach((s, i) => { const k = s.routeId || ''; if (!groups.has(k)){ groups.set(k, []); order.push(k); } groups.get(k).push({ s, i, orig: L[i] }); });
   const out = [];
@@ -4722,8 +5787,8 @@ $('expBtn').onclick = async () => {
   syncDraft();
   const cur = sanitizeRoute(draft), ent = cur && store.routes.find(e => e.id === routeId(cur.name));
   if (cur && (!ent || JSON.stringify(ent.route) !== JSON.stringify(cur)) &&
-      !confirm('The table has changes that are not saved yet. They will NOT be in the export (only saved routes are). Export anyway?')) return;
-  const pw = prompt(`Exporting ${store.routes.length} saved route${store.routes.length === 1 ? '' : 's'} (${store.routes.map(e => e.name).join(', ')}).\n\nThe file contains rider names, addresses, notes and coordinates.\nType a password to encrypt it (you will need it to import), or leave blank to export without a password:`);
+      !await askConfirm('The table has changes that are not saved yet. They will not be in the export. Export anyway?', 'Unsaved changes')) return;
+  const pw = await askPrompt(`Exporting ${store.routes.length} saved route${store.routes.length === 1 ? '' : 's'}. The file contains rider names, addresses, notes and coordinates. Type a password to encrypt it, or leave blank to export without a password.`, { title: 'Export routes', password: true, placeholder: 'Password (optional)' });
   if (pw === null) return;
   let file = { app:EXPORT_APP, version:2, exportedAt:new Date().toISOString(), activeId:store.activeId,
                routes: store.routes.map(e => ({ id:e.id, name:e.name, savedAt:e.savedAt, route:e.route })) };
@@ -4746,7 +5811,7 @@ $('importIn').onchange = async e => {
   try {
     let file = JSON.parse(await f.text());
     if (file && file.encrypted){
-      const pw = prompt('This route file is password-protected. Enter the password:');
+      const pw = await askPrompt('This route file is password-protected. Enter the password.', { title: 'Password', password: true });
       if (pw === null) return;
       try { file = await decryptPayload(file, pw); }
       catch(err){ sStatus('Wrong password, or the file is damaged.', 'err'); return; }
@@ -4797,41 +5862,72 @@ $('geoBtn').onclick = async () => {
       vStatus(`Downloaded ${n.toLocaleString()} addresses. Matching stops\u2026`, '');
     }
     const res = RNGeo.geocode(need.map(i => L[i].title));
-    const tally = {}, notFound = [], rough = [];
+    const groups = { exact: [], review: [], action: [] };
     need.forEach((i, k) => {
       const r = res[k];
-      if (!r){ notFound.push(`${i + 1} ${L[i].title}`); return; }
+      if (!r){ groups.action.push({ i, label: `${i + 1} · ${L[i].title} · not found` }); return; }
       L[i].lat = +r.lat.toFixed(6); L[i].lng = +r.lng.toFixed(6);
       if (!L[i].town && r.town) L[i].town = r.town.toLowerCase().replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase());
-      tally[r.q] = (tally[r.q] || 0) + 1;
-      if (r.q === 'street' || r.q === 'near' || r.q === 'intersection') rough.push(`${i + 1} ${L[i].title} (${GEO_QTXT[r.q]})`);
     });
-    // flag a located stop that is far from the stop before it: usually the wrong town for a common street name
-    const far = [];
+    applyPlaceAnchors(L);
+    need.forEach((i, k) => {
+      const r = res[k];
+      if (!r && !hasPt(L[i])) return;
+      const label = `${i + 1} · ${L[i].title}`;
+      if (L[i].anchored || (r && (r.q === 'address' || r.q === 'school'))) groups.exact.push({ i, label });
+      else groups.review.push({ i, label: label + (r ? ' · ' + GEO_QTXT[r.q] : '') });
+    });
     for (let i = 1; i < L.length; i++){
       if (need.includes(i) && hasPt(L[i]) && hasPt(L[i - 1]) && L[i].routeId === L[i - 1].routeId){
         const dy = (L[i].lat - L[i - 1].lat) * 111320, dx = (L[i].lng - L[i - 1].lng) * 111320 * Math.cos(L[i].lat * Math.PI / 180);
-        if (Math.hypot(dx, dy) > 8000) far.push(`${i + 1} ${L[i].title}`);
+        if (Math.hypot(dx, dy) > 8000) groups.action.push({ i, label: `${i + 1} · ${L[i].title} · wrong-town outlier` });
       }
     }
     renderTable();
     [...$('vtBody').rows].forEach((tr, i) => {
       const k = need.indexOf(i); if (k < 0 || !res[k]) return;
       const q = res[k].q;
-      if (q !== 'address' && q !== 'school') ['lat', 'lng'].forEach(f => { const el = tr.querySelector(`[data-f="${f}"]`); el.style.borderColor = '#f5a623'; el.title = 'Approximate: ' + GEO_QTXT[q]; });
+      if (q !== 'address' && q !== 'school' && !L[i].anchored) ['lat', 'lng'].forEach(f => { const el = tr.querySelector(`[data-f="${f}"]`); el.style.borderColor = '#f5a623'; });
     });
-    const found = need.length - notFound.length;
-    const lines = [`Found coordinates for ${found} of ${need.length} stops: ` + Object.entries(tally).map(([q, n]) => `${n} ${GEO_QTXT[q]}`).join(', ') + '.'];
-    if (rough.length) lines.push(`Approximate (orange boxes), worth a look with \uD83D\uDCCD: ${rough.slice(0, 10).join('; ')}${rough.length > 10 ? '; \u2026' : ''}`);
-    if (far.length) lines.push(`Far from the previous stop (maybe the wrong town): ${far.join('; ')}`);
-    if (notFound.length) lines.push(`Not found, place these with \uD83D\uDCCD: ${notFound.join('; ')}`);
-    vStatus(lines.map((l, i) => i ? '\u2022 ' + l : l).join('\n'), (notFound.length || far.length) ? 'err' : 'ok');
+    renderGeoReport(groups);
+    const found = need.length - groups.action.filter(x => /not found/.test(x.label)).length;
+    vStatus(`Located ${found} of ${need.length} stops. Review the pills below, then snap to the road.`, groups.action.length ? 'err' : 'ok');
     refreshGeoInfo();
   } catch(err){
     vStatus('Could not get the address data: ' + (err && err.message || err) + '. Check the internet connection and try again.', 'err');
   } finally { btn.disabled = false; }
 };
 refreshGeoInfo();
+function renderGeoReport(groups){
+  const el = $('geoReport');
+  if (!el) return;
+  groups = groups || { exact: [], review: [], action: [] };
+  const block = (title, items, cls) => items && items.length
+    ? `<div class="geoGroup"><h4>${title}</h4><div class="geoPills">${items.map(it => `<button type="button" class="geoPill ${cls}" data-jump="${it.i}">${esc(it.label)}</button>`).join('')}</div></div>`
+    : '';
+  el.innerHTML = block('Exact', groups.exact, 'exact') + block('Needs Review', groups.review, 'review') + block('Action Required', groups.action, 'action');
+  const nExact = (groups.exact && groups.exact.length) || 0;
+  const nReview = (groups.review && groups.review.length) || 0;
+  const nAction = (groups.action && groups.action.length) || 0;
+  el.classList.toggle('show', !!(nExact || nReview || nAction));
+  const sum = $('geoSummary');
+  if (sum){
+    sum.textContent = `${nAction} action required · ${nReview} to review · ${nExact} exact`;
+    sum.classList.toggle('show', !!(nExact || nReview || nAction));
+  }
+}
+if ($('geoReport')) $('geoReport').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-jump]');
+  if (!b) return;
+  const i = +b.dataset.jump;
+  const tr = $('vtBody') && $('vtBody').rows[i];
+  if (!tr) return;
+  [...$('vtBody').rows].forEach(r => r.classList.remove('jump'));
+  tr.classList.add('jump');
+  tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const focusEl = tr.querySelector('[data-f="title"]') || tr.querySelector('[data-f="lat"]');
+  if (focusEl) setTimeout(() => { try { focusEl.focus(); if (focusEl.select) focusEl.select(); } catch(e){} }, 180);
+});
 
 $('vtBody').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
@@ -4901,10 +5997,16 @@ function openAdmin(){
   applyMapHeading();
 }
 function closeAdmin(){ $('adminOv').classList.remove('show'); applyMapHeading(); }
-$('adminBtn').onclick = openAdmin;
+$('adminBtn').onclick = () => { if (driveMode) return; setGearOpen(!($('gearMenu') && $('gearMenu').classList.contains('open'))); };
+document.addEventListener('click', ev => {
+  const menu = $('gearMenu');
+  if (!menu || !menu.classList.contains('open')) return;
+  if (ev.target.closest('#gearMenu') || ev.target.closest('#adminBtn') || ev.target.closest('#toolsBtn')) return;
+  setGearOpen(false);
+});
 $('adminClose').onclick = closeAdmin;
 
-$('saveRouteBtn').onclick = () => {
+$('saveRouteBtn').onclick = async () => {
   syncDraft();
   if (draft && ROUTE && ROUTE.stagingMap && !draft.stagingMap) draft.stagingMap = ROUTE.stagingMap;
   const r = sanitizeRoute(draft);
@@ -4912,7 +6014,7 @@ $('saveRouteBtn').onclick = () => {
   const blank = r.stops.findIndex(s => !s.title);
   if (blank >= 0){ vStatus(`Stop ${blank+1} has no address/title.`, 'err'); return; }
   const miss = r.stops.filter(s => !hasPt(s)).length;
-  if (miss && !confirm(`${miss} stop${miss === 1 ? ' has' : 's have'} no lat/lng and will not auto-advance (manual NEXT only). Save anyway?`)) return;
+  if (miss && !await askConfirm(`${miss} stop${miss === 1 ? ' has' : 's have'} no lat/lng and will not auto-advance. Save anyway?`, 'Missing coordinates')) return;
   // save by name: the same name updates that route, a new name is added next to the others (AM and PM both stay)
   const id = routeId(r.name), i = store.routes.findIndex(e => e.id === id);
   const prev = store.routes.slice(), prevActive = store.activeId;
@@ -5001,8 +6103,7 @@ loadStore();
 {
   const act = store.routes.find(e => e.id === store.activeId);
   applyRoute(act ? act.route : { name:'', stops:[] });
-  idx = act ? Math.max(0, Math.min(stops.length, readPos()[act.id] || 0)) : 0;
-  idx = skipHidden(idx, 1);
+  idx = nextActiveIndex(0);
 }
 setHeadingUp(headingUpOn);
 buildMapLayers();
@@ -5011,7 +6112,7 @@ renderRouteBar(); renderSavedList();
 updateRouteBadge();
 syncEnvUi(); updateHeadUi();
 renderAll();
-setTimeout(() => { map.invalidateSize(); applyMapHeading(); fit(true); updateDriveChrome(); }, 150);
+  setTimeout(() => { syncHeaderH(); map.invalidateSize(); applyMapHeading(); fit(true); updateDriveChrome(); ensureNavLegs().catch(() => {}); }, 150);
 setInterval(() => { if (driveMode) updateWantHuds(); }, 500);
 })();
 </script>
