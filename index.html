@@ -68,37 +68,85 @@
   .hudbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .hudbtns button{flex:1 1 18%;min-height:40px;border-radius:10px;background:#1a2028;color:var(--mut);font-size:12px;font-weight:900;letter-spacing:.04em}
   .hudbtns button:active{filter:brightness(1.4)}
-  body.drive, body.drive #app{height:100vh;height:100dvh}
-  body.drive header{position:fixed;top:0;left:0;right:0;z-index:1200;padding:calc(6px + env(safe-area-inset-top, 0px)) 12px 0;background:rgba(11,13,16,.88);border-bottom:0}
-  body.drive .rname{font-size:12px}
-  body.drive .progress-txt{font-size:16px}
-  body.drive .gear, body.drive #routeBar{display:none !important}
-  body.drive .bar{margin-top:5px}
-  body.drive #main{position:fixed;inset:0;display:block;height:100%;height:100dvh}
-  body.drive #map{position:absolute;inset:0;width:100%;height:100%;flex:none}
-  body.drive #panel{display:none}
-  body.drive #hud{display:block}
-  body.drive .maptools{top:calc(112px + env(safe-area-inset-top, 0px))}
-  body.drive .leaflet-top{top:calc(44px + env(safe-area-inset-top, 0px))}
-  body.drive .leaflet-bottom{bottom:calc(168px + env(safe-area-inset-bottom, 0px))}
-  body.drive #turnBanner.show{top:calc(52px + env(safe-area-inset-top, 0px))}
-  body.drive #dispatchBanner.show{top:calc(52px + env(safe-area-inset-top, 0px))}
+  body.drive, body.drive #app{width:100vw;height:100vh;height:100dvh;overflow:hidden}
+  body.drive header{display:none !important}
+  body.drive #main{position:fixed;inset:0;display:block;width:100vw;height:100vh;height:100dvh}
+  body.drive #map{position:absolute !important;inset:0 !important;width:100vw !important;height:100vh !important;height:100dvh !important;flex:none}
+  body.drive #panel{display:none !important}
+  body.drive.controls-open #panel{display:flex !important;position:fixed;left:0;top:0;bottom:0;width:min(500px,94vw);z-index:1450;
+    border-right:1px solid var(--line);box-shadow:8px 0 28px rgba(0,0,0,.45)}
+  body.drive #hud{display:block;padding:8px 10px calc(10px + env(safe-area-inset-bottom, 0px));background:rgba(11,13,16,.82);border-top:0}
+  body.drive #hud .hudtop, body.drive #hudTitle, body.drive #hudPills, body.drive #hudNote, body.drive #hudHead, body.drive #checkBus{display:none !important}
+  body.drive .hudbtns{margin-top:0;flex-wrap:nowrap}
+  body.drive .hudbtns button{flex:1 1 0;min-height:46px;font-size:11px;padding:6px 4px}
+  body.drive #timeAlertHud{margin-top:6px}
+  body.drive .maptools{top:calc(132px + env(safe-area-inset-top, 0px));z-index:1365}
+  body.drive .leaflet-top{top:calc(96px + env(safe-area-inset-top, 0px))}
+  body.drive .leaflet-bottom{bottom:calc(78px + env(safe-area-inset-bottom, 0px))}
+  body.drive #turnBanner.show{top:calc(64px + env(safe-area-inset-top, 0px))}
+  body.drive #dispatchBanner.show{top:calc(64px + env(safe-area-inset-top, 0px))}
   body.drive #turnBanner.show ~ #dispatchBanner.show,
-  body.drive.nav-on #dispatchBanner.show{top:calc(118px + env(safe-area-inset-top, 0px))}
+  body.drive.nav-on #dispatchBanner.show{top:calc(136px + env(safe-area-inset-top, 0px))}
+  #driveTop{display:none;position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top, 0px));z-index:1350;
+    align-items:center;gap:10px;background:rgba(11,13,16,.9);border:2px solid var(--line);border-radius:14px;padding:8px 12px;overflow:hidden}
+  body.drive #driveTop{display:flex}
+  #driveProg{display:none;position:fixed;left:10px;right:10px;top:calc(50px + env(safe-area-inset-top, 0px));z-index:1351;
+    height:5px;background:#3f2e08;border-radius:99px;overflow:hidden;pointer-events:none}
+  body.drive #driveProg{display:block}
+  #driveProg > i{display:block;height:100%;width:0;background:var(--amber)}
+  #driveStop{flex:1;min-width:0;font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #driveEta{flex:0 0 auto;font-size:14px;font-weight:800;color:var(--amber)}
+  .sandboxPill{flex:0 0 auto;background:#3b2208;color:#fde68a;border:1px solid var(--amber);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900;letter-spacing:.08em}
+  .parentAlert{border-color:#f97316 !important;background:rgba(249,115,22,.18) !important}
+  .parentAlert .tag{background:#f97316 !important;color:#000 !important}
+  #parentBanner{display:none;position:fixed;left:10px;right:128px;top:calc(96px + env(safe-area-inset-top, 0px));z-index:1360;border:3px solid #f97316;background:#7c2d12;color:#fff7ed;
+    border-radius:14px;padding:10px 12px;font-weight:900}
+  #parentBanner.show{display:flex;align-items:center;gap:10px}
+  #parentBanner .tag{background:#f97316;color:#000;padding:4px 8px;border-radius:8px;font-size:12px}
+  body.drive #parentBanner.show{top:calc(64px + env(safe-area-inset-top, 0px))}
+  body.drive.nav-on #parentBanner.show, body.drive #turnBanner.show ~ #parentBanner.show{top:calc(136px + env(safe-area-inset-top, 0px))}
+  #compass{display:none;position:absolute;right:10px;bottom:12px;z-index:620;width:78px;padding:8px 6px 7px;
+    background:rgba(11,13,16,.92);border:2px solid #e5e7eb;border-radius:14px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  #compass.show{display:block}
+  #compassNeedle{width:0;height:0;margin:0 auto 4px;border-left:8px solid transparent;border-right:8px solid transparent;
+    border-bottom:22px solid #f87171;transform-origin:50% 70%;transition:transform .18s linear}
+  #compassCard{display:block;font-size:16px;font-weight:900;letter-spacing:.06em}
+  #compassDeg{display:block;font-size:12px;font-weight:800;color:#fde68a}
+  body.drive #compass{position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));z-index:1342}
+  body.drive #dwellHud{right:96px}
+  #runComplete{display:none;position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));z-index:1400;
+    background:#0f1720;border:3px solid var(--green);border-radius:16px;padding:16px;text-align:center}
+  #runComplete.show{display:block}
+  #runComplete h2{margin:0 0 8px;font-size:28px}
+  #runComplete .row{display:flex;gap:8px;margin-top:10px}
+  #runComplete .btn{flex:1;min-height:48px}
+  #voiceOut{display:none;position:fixed;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));z-index:1345;
+    background:rgba(11,13,16,.9);border:2px solid var(--blue);border-radius:12px;padding:8px 10px;font-weight:800;font-size:13px}
+  #voiceOut.show{display:block}
+  .powerTag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:900}
+  .powerTag.on{background:#14532d;color:#86efac}
+  .powerTag.off{background:#3f1d1d;color:#fecaca}
+  #wantsBox{display:grid;gap:6px;margin:8px 0 0}
+  #wantsBox label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
+  #speedHud{display:none;position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom, 0px));z-index:1340;
+    background:rgba(11,13,16,.88);border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:900}
+  body.drive #speedHud.show{display:block}
+  #dwellHud{display:none;position:fixed;right:10px;bottom:calc(78px + env(safe-area-inset-bottom, 0px));z-index:1340;
+    background:rgba(11,13,16,.88);border:2px solid var(--amber);border-radius:12px;padding:8px 10px;font-weight:900;color:var(--amber)}
+  body.drive #dwellHud.show{display:block}
 
-  /* ---------- heading-up + banners ---------- */
-  #map.heading-up{transform:rotate(var(--map-deg, 0deg));transform-origin:50% 50%}
-  body.drive #map.heading-up{position:absolute !important;left:-35% !important;top:-35% !important;width:170% !important;height:170% !important}
-  #map.heading-up .leaflet-control-container{transform:rotate(var(--map-rot, 0deg));transform-origin:center center}
-  #turnBanner,#dispatchBanner{display:none;position:fixed;left:10px;right:10px;z-index:1300;
+  /* ---------- north-up map + banners ---------- */
+  #map, #map.heading-up, body.drive #map, body.drive #map.heading-up{transform:none !important}
+  #map .leaflet-control-container{transform:none !important}
+  #turnBanner,#dispatchBanner{display:none;position:fixed;left:10px;right:128px;z-index:1300;
     border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
   #turnBanner.show,#dispatchBanner.show{display:flex;align-items:center;gap:12px}
-  #turnBanner{top:calc(78px + env(safe-area-inset-top, 0px));background:#0b3b2e;border:2px solid var(--green);color:#ecfdf5}
+  #turnBanner{top:calc(96px + env(safe-area-inset-top, 0px));background:#0b3b2e;border:2px solid var(--green);color:#ecfdf5}
   #turnBanner .ticon{flex:0 0 44px;height:44px;border-radius:12px;background:#052e22;display:grid;place-items:center;font-size:26px;font-weight:900}
   #turnBanner .tmain{flex:1;min-width:0}
   #turnBanner .tstreet{font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #turnBanner .tdist{font-size:14px;font-weight:800;color:#86efac}
-  #dispatchBanner{top:calc(78px + env(safe-area-inset-top, 0px));background:#3b2208;border:2px solid var(--amber);color:#fff7ed}
+  #dispatchBanner{top:calc(96px + env(safe-area-inset-top, 0px));background:#3b2208;border:2px solid var(--amber);color:#fff7ed}
   #dispatchBanner .dmain{flex:1;min-width:0;font-size:16px;font-weight:800;line-height:1.25}
   #dispatchBanner button{flex:0 0 auto;min-height:40px;padding:6px 12px;border-radius:10px;background:#1a2028;font-weight:900;font-size:12px}
   #stagingOv img{max-width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:12px}
@@ -117,6 +165,9 @@
     #main{flex-direction:row-reverse}
     #map{flex:1}
     #panel{flex:0 0 500px;border-right:1px solid var(--line)}
+    body.drive #main{display:block !important;flex-direction:unset}
+    body.drive #map{flex:none !important}
+    body.drive #panel{flex:none !important}
   }
 
   /* ---------- stop card ---------- */
@@ -285,7 +336,8 @@
   .pin.dep.served{background:#16a34a;border-color:#bbf7d0}
   .pin.dep.skipped{background:#dc2626;color:#fff;border-color:#fecaca}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(251,191,36,.7)}100%{box-shadow:0 0 0 18px rgba(251,191,36,0)}}
-  .drv{width:20px;height:20px;border-radius:50%;background:#22d3ee;border:3px solid #fff;box-shadow:0 0 0 6px rgba(34,211,238,.3)}
+  .drv{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:22px solid #22d3ee;
+    filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px rgba(34,211,238,.55));transform-origin:50% 70%}
   .leaflet-container{background:#dbe4ee;font-family:inherit}
   body.map-dark .leaflet-container{background:#0f1216}
   /* Dark mode: charcoal look from standard OSM tiles — no third-party basemap key. */
@@ -325,9 +377,10 @@
       <div class="mt" id="gpsPill">GPS OFF</div>
       <button class="mt" id="lineBtn" title="Show or hide the route line">LINE ON</button>
       <button class="mt" id="mapThemeBtn" title="Switch map basemap between daylight and charcoal">MAP: LIGHT</button>
-      <button class="mt" id="headingBtn" title="Heading-up keeps the bus pointing up; North-up locks north at the top">HEADING UP</button>
+      <button class="mt" id="headingBtn" title="Map is locked North-Up. The bus marker and compass show direction of travel.">NORTH UP</button>
       <button class="mt" id="recenter" title="Re-center">&#9678;</button>
     </div>
+    <div id="compass" aria-label="Compass"><div id="compassNeedle"></div><b id="compassCard">N</b><span id="compassDeg">000°</span></div>
     <div id="panel">
       <div id="card"></div>
       <div id="dock">
@@ -341,7 +394,7 @@
         </div>
         <div class="row">
           <button class="btn" id="gpsBtn">GPS OFF</button>
-          <button class="btn" id="voiceBtn" title="Exceptions only: turnarounds + schedule alerts">VOICE OFF</button>
+          <button class="btn" id="voiceBtn" title="Turn-by-turn voice guidance">VOICE OFF</button>
           <button class="btn" id="pinBtn">&#128274; NAMES</button>
         </div>
         <div class="row">
@@ -361,6 +414,22 @@
           <button class="btn" id="envBtn" title="City / Town / Rural geofence profile">ENV: TOWN</button>
           <button class="btn" id="headBtn" title="Optional on-board headcount / ID scan">HEADCOUNT OFF</button>
           <button class="btn" id="timeAlertBtn" title="Early/late start and school arrival alerts">TIME ALERTS ON</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="powerBtn" title="Sandbox mock ignition / power status">POWER: ON · SANDBOX</button>
+          <button class="btn" id="profileBtn" title="District routing profile">PROFILE: PDF</button>
+          <button class="btn" id="wantsBtn" title="Show or hide optional driver layers">WANTS</button>
+        </div>
+        <div id="wantsBox" style="display:none">
+          <label><input type="checkbox" id="wantDwell"> Dwell timer</label>
+          <label><input type="checkbox" id="wantPath"> Breadcrumb pastPath</label>
+          <label>Cadence
+            <select id="pathCadence"><option value="1000">1s</option><option value="5000" selected>5s</option><option value="10000">10s</option></select>
+          </label>
+          <label><input type="checkbox" id="wantSpeed"> Speed + posted-speed slot</label>
+          <label><input type="checkbox" id="wantOffRoute"> Off-route dispatch flag</label>
+          <label><input type="checkbox" id="want2h"> 2h start-time alert</label>
+          <label><input type="checkbox" id="want2d"> 2d start-time alert</label>
         </div>
         <div class="row" id="headRow" style="display:none">
           <button class="btn" id="onBoardPill" style="flex:0 0 auto;background:#14532d;color:#86efac;min-width:72px">ON: 0</button>
@@ -395,13 +464,16 @@
     </div>
   </div>
   <div class="hudbtns">
-    <button id="hudUndo" title="Go back one stop">&#9664; UNDO</button>
-    <button id="hudSkip" title="Mark skipped and go to the next stop">SKIP</button>
+    <button id="hudVoiceEdit" title="Push-to-talk sandbox stop edit">VOICE EDIT</button>
+    <button id="hudModeLeg" title="Frame the active leg">MODE/LEG</button>
+    <button id="hudControls" title="Reopen the full control panel">CONTROLS</button>
     <button id="hudNext" title="Mark served and go to the next stop">SERVED &#9654;</button>
-    <button id="hudRestartRun" title="Reset this school run">RUN &#8634;</button>
-    <button id="hudMoveStop" title="Move this stop to the bus position">PIN HERE</button>
     <button id="hudExit" title="Show the normal screen">&#10005; MENU</button>
   </div>
+  <button id="hudUndo" hidden>UNDO</button>
+  <button id="hudSkip" hidden>SKIP</button>
+  <button id="hudRestartRun" hidden>RUN</button>
+  <button id="hudMoveStop" hidden>PIN</button>
 </div>
 
 <!-- Route sheet -->
@@ -445,6 +517,17 @@
         <label class="btn filebtn" title="Attach an offline bus-lot staging diagram">STAGING MAP<input type="file" id="stagingIn" accept="image/*" hidden></label>
         <label class="btn filebtn" id="impLbl" title="Load a .json exported from this app. Routes with the same name are replaced; the others are kept.">&#11014; IMPORT ROUTES (.json)<input type="file" id="importIn" accept="application/json,.json" hidden></label>
       </div>
+      <div class="arow" style="margin-top:8px">
+        <label class="hint" style="margin:0">District profile
+          <select id="districtProfile"><option>Versatrans</option><option>Transfinder</option><option>Excel</option><option selected>PDF</option></select>
+        </label>
+        <button class="btn" style="flex:0 0 auto;padding:6px 14px" id="profileImpBtn">SANDBOX IMPORT</button>
+        <button class="btn" style="flex:0 0 auto;padding:6px 14px" id="profileExpBtn">SANDBOX EXPORT</button>
+      </div>
+      <div class="arow" style="margin-top:8px">
+        <input type="text" id="assetNoIn" placeholder="Asset # (e.g. A 1748)" style="flex:1;min-width:140px">
+        <span class="hint" style="margin:0">Power status is sandbox/mock only.</span>
+      </div>
       <div class="status" id="sStatus"></div>
     </div>
     <div class="asec">
@@ -472,7 +555,7 @@
         <table id="vt">
           <thead><tr>
             <th style="width:34px">#</th><th style="width:92px">TIME</th><th style="width:190px">STOP / ADDRESS</th><th style="width:130px">TOWN</th>
-            <th style="width:110px">TYPE</th><th style="width:56px">COUNT</th><th style="width:78px">GROUP</th><th style="width:54px">HIDE</th><th style="width:160px">PICKUP NAMES</th><th style="width:160px">DROP-OFF NAMES</th><th style="width:270px">NOTES</th><th style="width:120px">AM / PM / BAY</th>
+            <th style="width:110px">TYPE</th><th style="width:56px">COUNT</th><th style="width:78px">GROUP</th><th style="width:54px">HIDE</th><th style="width:70px">PARENT</th><th style="width:160px">PICKUP NAMES</th><th style="width:160px">DROP-OFF NAMES</th><th style="width:270px">NOTES</th><th style="width:120px">AM / PM / BAY</th>
             <th style="width:96px">LAT</th><th style="width:96px">LNG</th><th style="width:56px"></th>
           </tr></thead>
           <tbody id="vtBody"></tbody>
@@ -502,6 +585,20 @@
     <button class="btn next" id="saveRouteBtn">SAVE &amp; USE ROUTE</button>
   </div>
 </div>
+<div id="driveTop"><div id="driveStop">No route</div><div id="driveEta"></div><span class="sandboxPill">SANDBOX</span></div>
+<div id="driveProg" aria-hidden="true"><i id="driveProgBar"></i></div>
+<div id="parentBanner" role="alert"><span class="tag">PARENT / DESIGNEE REQUIRED</span><span class="txt" id="parentTxt"></span></div>
+<div id="speedHud">SPD -- · POSTED --</div>
+<div id="dwellHud">DWELL 0s</div>
+<div id="voiceOut"></div>
+<div id="runComplete">
+  <h2>Run Complete</h2>
+  <p id="runCompleteTxt"></p>
+  <div class="row">
+    <button class="btn big" id="homeBtn">Return to Home</button>
+    <button class="btn big next" id="pmBtn">Switch to PM Run</button>
+  </div>
+</div>
 <div id="turnBanner" aria-live="polite"><div class="ticon" id="turnIcon">&#8593;</div><div class="tmain"><div class="tstreet" id="turnStreet">Continue</div><div class="tdist" id="turnDist"></div></div></div>
 <div id="dispatchBanner" role="status"><div class="dmain" id="dispatchTxt"></div><button type="button" id="dispatchSpeak">READ</button><button type="button" id="dispatchAck">ACKNOWLEDGE</button></div>
 <div id="toast"></div>
@@ -516,7 +613,7 @@
 <div class="overlay" id="pinOv">
   <div class="pinbox">
     <h3>Enter PIN</h3>
-    <p>Rider names show for 10 seconds</p>
+    <p id="pinHint">Rider names show briefly after unlock</p>
     <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
     <div class="pad" id="pad"></div>
   </div>
@@ -1196,7 +1293,10 @@ const ENV_PROFILES = {
 let GEOFENCE_M = ENV_PROFILES.town.fence;
 let APPROACH_M = ENV_PROFILES.town.approach;
 const REVEAL_MS  = 10000;    // how long names stay visible
-const PIN        = '1234';   // demo PIN (client-side only, not real security)
+const PIN_KEY    = 'rn_name_pin_v1';
+let namePin = '';
+try { namePin = localStorage.getItem(PIN_KEY) || ''; } catch(e){}
+let pinSetup = false;
 const SIM_SPEED  = 45;       // m/s in Simulate Drive (paced so voice can keep up)
 const SIM_DWELL_MS = 2600;   // minimum pause at each stop during sim
 const LS_KEY     = 'rn_stop_idx_v1';
@@ -1240,6 +1340,20 @@ let timeAlertMutedRun = Object.create(null);   // runNo → dismissed for rest o
 let timeAlertStartDone = Object.create(null);  // one-shot depart warning per run
 let timeAlertSchoolDone = Object.create(null); // one-shot school arrival warning per run
 let driveMode = false;
+const WANTS_KEY = 'rn_wants_v1';
+const PROFILE_KEY = 'rn_profile_v1';
+const OUTBOX_KEY = 'rn_voice_outbox_v1';
+const PROFILES = ['Versatrans', 'Transfinder', 'Excel', 'PDF'];
+let wants = { dwell:false, path:false, cadence:5000, speed:false, offRoute:false, alert2h:false, alert2d:false };
+try { Object.assign(wants, JSON.parse(localStorage.getItem(WANTS_KEY) || '{}') || {}); } catch(e){}
+let districtProfile = 'PDF';
+try { const p = localStorage.getItem(PROFILE_KEY); if (PROFILES.includes(p)) districtProfile = p; } catch(e){}
+let powerOn = true;
+let pastPath = [];
+let lastPathAt = 0;
+let offRouteFlagged = false;
+let startAlert2hDone = false, startAlert2dDone = false;
+let dwellShownAt = 0;
 let stopStatus = [];         // per-stop session colors for the active route only: pending|served|skipped
 let headOn = false;
 try { headOn = localStorage.getItem(HEAD_KEY) === '1'; } catch(e){}
@@ -1257,8 +1371,11 @@ let revealUntil = 0, revealTimer = null;
 let lastDist = null, lastFit = 0, wakeLock = null;
 let lastHeading = null, lastSpeed = 0, mapHeadingDeg = 0;
 const HEADING_KEY = 'rn_heading_up_v1';
-let headingUpOn = true;
-try { if (localStorage.getItem(HEADING_KEY) === '0') headingUpOn = false; } catch(e){}
+let headingUpOn = false;   // map stays North-Up; only the bus marker and compass rotate
+try { localStorage.setItem(HEADING_KEY, '0'); } catch(e){}
+let compassHeading = null;
+let navSpoken = Object.create(null);
+let navVoiceLeg = '';
 let dispatchMsg = '';
 let stagingShownFor = -1;
 const LOG_KEY = 'rn_activity_v1';
@@ -1276,7 +1393,7 @@ function haversine(a, b){
 }
 function fmtDist(m){
   const ft = m*3.28084;
-  if (ft < 1000) return { v: Math.max(0, Math.round(ft / (ft < 100 ? 5 : 10)) * (ft < 100 ? 5 : 10)), u:'ft' };
+  if (ft < 1000) return { v: Math.max(ft < 8 ? 0 : 5, Math.round(ft / (ft < 100 ? 5 : 10)) * (ft < 100 ? 5 : 10)), u:'ft' };
   return { v:(m/1609.344).toFixed(1), u:'mi' };
 }
 // Counts per stop. The sheet prints one count per row ("expected") and lists students under it. OCR can
@@ -1463,7 +1580,7 @@ const MAP_KEY = 'rn_map_theme_v1';
 // Standard OSM tiles (no API key). Light = natural colors; dark = CSS charcoal filter on the same tiles.
 const osmTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  maxZoom:19
+  maxZoom:19, keepBuffer:8, updateWhenIdle:false, updateWhenZooming:false, detectRetina:true, updateInterval:120
 }).addTo(map);
 let mapTheme = 'light';
 try { if (localStorage.getItem(MAP_KEY) === 'dark') mapTheme = 'dark'; } catch(e){}
@@ -1473,10 +1590,12 @@ function applyMapTheme(){
   if (btn) btn.textContent = 'MAP: ' + (mapTheme === 'dark' ? 'DARK' : 'LIGHT');
   // Road line contrast: slate on light tiles, cyan on dark.
   lineAll.setStyle({ color: mapTheme === 'dark' ? '#4b5563' : '#64748b' });
-  lineLeft.setStyle({ color: mapTheme === 'dark' ? '#38bdf8' : '#0284c7' });
+  lineAll.setStyle({ weight: driveMode ? 5 : 4 });
+  lineLeft.setStyle({ color: mapTheme === 'dark' ? '#38bdf8' : '#0284c7', weight: driveMode ? 7 : 5, opacity: 0.95 });
 }
 const lineAll  = L.polyline([], { color:'#64748b', weight:4, dashArray:'6 8' }).addTo(map);
 const lineLeft = L.polyline([], { color:'#0284c7', weight:5, opacity:.9 }).addTo(map);
+const pastPathLine = L.polyline([], { color:'#fbbf24', weight:3, opacity:.85 }).addTo(map);
 applyMapTheme();
 $('mapThemeBtn').onclick = () => {
   mapTheme = mapTheme === 'dark' ? 'light' : 'dark';
@@ -1486,7 +1605,7 @@ $('mapThemeBtn').onclick = () => {
 const fence    = L.circle([0, 0], { radius:GEOFENCE_M, color:'#fbbf24', weight:2, fillColor:'#fbbf24', fillOpacity:.14, opacity:0 }).addTo(map);
 let markers    = [];
 const drvMark  = L.marker([0, 0], {
-  icon:L.divIcon({ className:'', html:'<div class="drv"></div>', iconSize:[20,20], iconAnchor:[10,10] }),
+  icon:L.divIcon({ className:'', html:'<div class="drv"></div>', iconSize:[18,22], iconAnchor:[9,16] }),
   zIndexOffset:3000, interactive:false
 });
 function bearingDeg(a, b){
@@ -1514,10 +1633,60 @@ function pathBearingNow(){
   const a = use[Math.min(best, use.length - 2)], b = use[Math.min(best + 1, use.length - 1)];
   return bearingDeg(a, b);
 }
+function lookAheadBearing(){
+  const path = (idx > 0) ? pathPtsForLeg(idx - 1) : pathPtsForLeg(0);
+  if (!pos || !path || path.length < 2) return pathBearingNow();
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < path.length; i++){
+    const d = haversine(pos, path[i]);
+    if (d < bestD){ bestD = d; best = i; }
+  }
+  let j = best, walked = 0;
+  while (j < path.length - 1 && walked < 28){
+    walked += haversine(path[j], path[j + 1]);
+    j++;
+  }
+  const a = path[best], b = path[Math.min(j, path.length - 1)];
+  if (haversine(a, b) < 4) return pathBearingNow();
+  return bearingDeg(a, b);
+}
 function currentHeading(){
-  if (lastHeading != null && Number.isFinite(lastHeading) && lastSpeed > 1.2) return lastHeading;
-  const b = pathBearingNow();
-  return b != null ? b : lastHeading;
+  if (lastSpeed <= 1.2 && compassHeading != null) return compassHeading;
+  const ahead = lookAheadBearing();
+  if (ahead != null) return ahead;
+  if (lastHeading != null && Number.isFinite(lastHeading)) return lastHeading;
+  return compassHeading;
+}
+function dampHeading(raw){
+  if (raw == null || !Number.isFinite(raw)) return compassHeading;
+  const target = ((raw % 360) + 360) % 360;
+  if (compassHeading == null){ compassHeading = target; return compassHeading; }
+  if (lastSpeed <= 1.2) return compassHeading;
+  let delta = ((target - compassHeading + 540) % 360) - 180;
+  const maxStep = Math.abs(delta) > 80 ? 12 : 18;
+  if (Math.abs(delta) > maxStep) delta = Math.sign(delta) * maxStep;
+  compassHeading = (compassHeading + delta * 0.55 + 360) % 360;
+  return compassHeading;
+}
+function cardinalOf(deg){
+  const names = ['N','NE','E','SE','S','SW','W','NW'];
+  return names[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+function cardinalWord(deg){
+  const names = ['north','northeast','east','southeast','south','southwest','west','northwest'];
+  return names[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+function updateCompass(){
+  const box = $('compass');
+  if (!box) return;
+  const show = !!(driveMode || sim || gpsWanted);
+  box.classList.toggle('show', show);
+  const h = compassHeading != null ? compassHeading : dampHeading(currentHeading());
+  if (h == null) return;
+  const card = cardinalOf(h);
+  if ($('compassCard')) $('compassCard').textContent = card;
+  if ($('compassDeg')) $('compassDeg').textContent = String(Math.round(h)).padStart(3, '0') + '\u00B0';
+  if ($('compassNeedle')) $('compassNeedle').style.transform = 'rotate(' + h + 'deg)';
 }
 function overlayBlocksHeading(){
   let pick = false;
@@ -1528,46 +1697,32 @@ function overlayBlocksHeading(){
 }
 function applyMapHeading(){
   const el = $('map');
-  const h = currentHeading();
-  const on = headingUpOn && h != null && Number.isFinite(h) && !overlayBlocksHeading() && (driveMode || sim || gpsWanted || lastSpeed > 1.2);
-  mapHeadingDeg = on ? ((h % 360) + 360) % 360 : 0;
-  if (on){
-    el.classList.add('heading-up');
-    el.style.setProperty('--map-deg', (-mapHeadingDeg) + 'deg');
-    el.style.setProperty('--map-rot', mapHeadingDeg + 'deg');
-  } else {
+  headingUpOn = false;
+  mapHeadingDeg = 0;
+  if (el){
     el.classList.remove('heading-up');
     el.style.removeProperty('--map-deg');
     el.style.removeProperty('--map-rot');
+    el.style.transform = 'none';
   }
   const btn = $('headingBtn');
   if (btn){
-    btn.textContent = headingUpOn ? 'HEADING UP' : 'NORTH UP';
-    btn.style.color = headingUpOn ? '' : 'var(--mut)';
+    btn.textContent = 'NORTH UP';
+    btn.style.color = '';
   }
-  try { map.invalidateSize(); } catch(e){}
+  const h = dampHeading(currentHeading());
   if (drvMark && drvMark._icon){
     const d = drvMark._icon.querySelector('.drv');
-    if (d) d.style.transform = mapHeadingDeg ? `rotate(${mapHeadingDeg}deg)` : '';
+    if (d) d.style.transform = (h != null) ? `rotate(${h}deg)` : '';
   }
+  updateCompass();
 }
-function setHeadingUp(on){
-  headingUpOn = !!on;
-  try { localStorage.setItem(HEADING_KEY, headingUpOn ? '1' : '0'); } catch(e){}
+function setHeadingUp(){
+  headingUpOn = false;
+  try { localStorage.setItem(HEADING_KEY, '0'); } catch(e){}
   applyMapHeading();
-  refreshMap();
 }
-$('headingBtn').onclick = () => setHeadingUp(!headingUpOn);
-const _mouseToContainer = map.mouseEventToContainerPoint.bind(map);
-map.mouseEventToContainerPoint = function(e){
-  if (!mapHeadingDeg) return _mouseToContainer(e);
-  const box = this.getContainer(), r = box.getBoundingClientRect();
-  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const x = e.clientX - cx, y = e.clientY - cy;
-  const rad = mapHeadingDeg * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
-  const lx = x * c - y * s, ly = x * s + y * c;
-  return L.point(lx + box.offsetWidth / 2, ly + box.offsetHeight / 2);
-};
+$('headingBtn').onclick = () => { setHeadingUp(); toast('Map locked to North-Up'); };
 
 // Pixel fan-out for overlapping stops — meter lat/lng shifts collapse at street zoom.
 function clusterPixelOffset(i){
@@ -1639,6 +1794,12 @@ function resetTrackState(){
 }
 function linePts(from){
   const out = [];
+  const nav = !!(driveMode || sim || gpsWanted);
+  // During drive/sim/GPS, always draw the inbound road leg to the current stop, even across school-run boundaries.
+  if (nav && idx > 0 && from >= idx){
+    const inbound = legPts(idx - 1);
+    if (inbound) inbound.forEach(q => out.push(q));
+  }
   for (let i = Math.max(0, from); i < stops.length - 1; i++){
     if (!onActiveRun(i) || !onActiveRun(i + 1)) continue;
     const p = legPts(i); if (p) p.forEach(q => out.push(q));
@@ -1723,7 +1884,7 @@ function refreshMap(){
     m.setIcon(pinIcon(i));
     m.setZIndexOffset(i === idx ? 1000 : 0);
   });
-  lineLeft.setLatLngs(linePts(Math.min(idx, stops.length - 1)));
+  lineLeft.setLatLngs(linePts(Math.min(idx, Math.max(0, stops.length - 1))));
   if (idx < stops.length && hasPt(stops[idx])){ fence.setLatLng([stops[idx].lat, stops[idx].lng]); fence.setRadius(fenceM(stops[idx])); fence.setStyle({ opacity:1, fillOpacity:.14 }); }
   else fence.setStyle({ opacity:0, fillOpacity:0 });
 }
@@ -1738,44 +1899,69 @@ function applyLine(){
 }
 $('lineBtn').onclick = () => { lineOn = !lineOn; try { localStorage.setItem(LINE_KEY, lineOn ? '1' : '0'); } catch(e){} applyLine(); };
 applyLine();
-function fitActiveLeg(){
-  follow = true; if ($('recenter')) $('recenter').style.display = 'none';
-  const first = firstActiveStop();
+function fitPad(){
+  const hudH = driveMode ? (($('hud') && $('hud').offsetHeight) || 64) : 0;
+  const top = driveMode ? 150 : 56;
+  const bot = driveMode ? hudH + 48 : 56;
+  const side = driveMode ? 110 : 60;
+  return { paddingTopLeft:[side, top], paddingBottomRight:[side, bot], maxZoom: driveMode ? Math.min(16, envProfile().maxZoom) : envProfile().maxZoom };
+}
+function expandFitBounds(b){
+  if (!b || !b.isValid()) return b;
+  const ne = b.getNorthEast(), sw = b.getSouthWest();
+  const spanLat = Math.abs(ne.lat - sw.lat), spanLng = Math.abs(ne.lng - sw.lng);
+  const minLat = driveMode ? 0.006 : 0.006, minLng = driveMode ? 0.008 : 0.008;
+  if (spanLat < minLat || spanLng < minLng){
+    const c = b.getCenter();
+    const dLat = Math.max(spanLat, driveMode ? 0.008 : 0.016) / 2;
+    const dLng = Math.max(spanLng, driveMode ? 0.011 : 0.022) / 2;
+    return L.latLngBounds([c.lat - dLat, c.lng - dLng], [c.lat + dLat, c.lng + dLng]);
+  }
+  return b.pad(driveMode ? 0.18 : 0.16);
+}
+function activeLegPts(){
   const pts = [];
   if (pos) pts.push([pos.lat, pos.lng]);
-  if (first) pts.push([first.lat, first.lng]);
-  else {
+  const cur = idx < stops.length ? stops[idx] : null;
+  if (idx > 0 && onActiveRun(idx - 1)){
+    const leg = pathPtsForLeg(idx - 1);
+    leg.forEach(p => pts.push([p.lat, p.lng]));
+  } else if (cur && hasPt(cur) && idx + 1 < stops.length){
+    const leg = pathPtsForLeg(idx);
+    leg.forEach(p => pts.push([p.lat, p.lng]));
+  }
+  if (cur && hasPt(cur)) pts.push([cur.lat, cur.lng]);
+  if (!pts.length){
     for (let i = 0; i < stops.length; i++) if (onActiveRun(i) && hasPt(stops[i])) pts.push([stops[i].lat, stops[i].lng]);
   }
+  return pts;
+}
+function fitActiveLeg(){
+  follow = true; if ($('recenter')) $('recenter').style.display = 'none';
+  const pts = activeLegPts();
   if (!pts.length) return;
-  const hudH = driveMode ? ($('hud') && $('hud').offsetHeight) || 0 : 0;
-  map.fitBounds(L.latLngBounds(pts), {
-    paddingTopLeft:[50, driveMode ? 80 : 50], paddingBottomRight:[50, driveMode ? hudH + 30 : 50],
-    maxZoom: envProfile().maxZoom, animate:true });
+  map.invalidateSize();
+  const pad = fitPad();
+  map.fitBounds(expandFitBounds(L.latLngBounds(pts)), Object.assign({ animate:true }, pad));
 }
 function fit(force){
   if (!force && !follow) return;
   const now = Date.now();
-  if (!force && now - lastFit < 1200) return;
+  if (!force && now - lastFit < (driveMode ? 350 : 1200)) return;
   lastFit = now;
-  const cur = idx < stops.length ? stops[idx] : null;
-  let pts;
+  map.invalidateSize();
+  if (driveMode && pos && idx < stops.length){
+    map.setView([pos.lat, pos.lng], 17, { animate: !!force });
+    return;
+  }
+  let pts = activeLegPts();
   if (idx >= stops.length){
     pts = [];
     for (let i = 0; i < stops.length; i++) if (onActiveRun(i) && hasPt(stops[i])) pts.push([stops[i].lat, stops[i].lng]);
   }
-  else if (pos && hasPt(cur)) pts = [[pos.lat, pos.lng], [cur.lat, cur.lng]];
-  else if (!hasPt(cur)){
-    pts = [];
-    for (let i = 0; i < stops.length; i++) if (onActiveRun(i) && hasPt(stops[i])) pts.push([stops[i].lat, stops[i].lng]);
-  }
-  else if (idx === 0 || !onActiveRun(idx - 1) || !hasPt(stops[idx - 1])) pts = [[cur.lat, cur.lng]];
-  else pts = [[stops[idx-1].lat, stops[idx-1].lng], [cur.lat, cur.lng]];
   if (!pts.length) return;
-  const hudH = driveMode ? $('hud').offsetHeight : 0;   // keep the action clear of the bottom bar
-  map.fitBounds(L.latLngBounds(pts), {
-    paddingTopLeft:[50, driveMode ? 80 : 50], paddingBottomRight:[50, driveMode ? hudH + 30 : 50],
-    maxZoom: envProfile().maxZoom, animate:!!force });
+  const pad = fitPad();
+  map.fitBounds(expandFitBounds(L.latLngBounds(pts)), Object.assign({ animate:!!force }, pad));
 }
 map.on('dragstart', () => { follow = false; $('recenter').style.display = 'block'; });
 $('recenter').onclick = () => { follow = true; $('recenter').style.display = 'none'; fit(true); };
@@ -1825,9 +2011,13 @@ function renderCard(){
     return;
   }
   if (idx >= stops.length){
-    el.innerHTML = `<div class="complete"><div class="check">&#10003;</div><h2>ROUTE COMPLETE</h2>
+    el.innerHTML = `<div class="complete"><div class="check">&#10003;</div><h2>Run Complete</h2>
       <p>${stops.length} stops &middot; ${totalPickups()} pickups</p>
-      <button class="btn big" id="restartBtn">RESTART ROUTE</button></div>`;
+      <button class="btn big" id="homeCardBtn">Return to Home</button>
+      <button class="btn big next" id="pmCardBtn" style="margin-top:8px">Switch to PM Run</button>
+      <button class="btn" id="restartBtn" style="margin-top:8px">RESTART ROUTE</button></div>`;
+    $('homeCardBtn').onclick = returnHome;
+    $('pmCardBtn').onclick = switchToPmRun;
     $('restartBtn').onclick = resetRoute;
     return;
   }
@@ -1837,6 +2027,8 @@ function renderCard(){
   const banners = s.notes.map(n => `<div class="banner ${n.t}"><span class="tag">${LABELS[n.t] || 'NOTE'}</span><span class="txt">${esc(n.text)}</span></div>`).join('');
   const combo = isCombinedStop(s) ? `<span class="comboTag">COMBINED · ${pickCount(s)} expected</span>` : '';
   const schoolBits = schoolBitsHtml(s);
+  const aaBits = aaBitsHtml(s);
+  const parentBit = parentRequired(s) ? `<div class="banner parentAlert"><span class="tag">PARENT / DESIGNEE REQUIRED</span><span class="txt">${esc(s.title)}</span></div>` : '';
   if (isTurnaround(s) || isDepot(s)){
     el.innerHTML = `
       <div class="kicker">${runBit}${stopBit}${s.time ? ' &middot; ' + esc(s.time) : ''}</div>
@@ -1844,6 +2036,8 @@ function renderCard(){
       <div class="town">${esc(s.town)}</div>
       <div class="banner turnaround"><span class="tag">${isDepot(s) ? 'BUS LOT' : 'TURNAROUND'}</span>
         <span class="txt">${isDepot(s) ? 'Bus lot / origin — not counted as a student stop.' : 'Turn around here — no student pickup or drop-off.'}</span></div>
+      ${aaBits}
+      ${parentBit}
       ${schoolBits}
       <div class="stats"><div class="stat" id="distStat"><div class="lbl">Distance</div>
         <div class="big"><span id="distV">--</span><small id="distU"></small></div>
@@ -1869,6 +2063,8 @@ function renderCard(){
         <div class="big">${dropCount(s)}</div>
         <div class="subtxt">${showPick ? 'getting off' : aboard + ' aboard now'}</div></div>` : ''}
     </div>
+    ${aaBits}
+    ${parentBit}
     ${schoolBits}
     ${banners}
     ${ridersHtml(idx)}`;
@@ -1899,8 +2095,280 @@ function updateDist(d){
 
 function renderAll(){
   renderHeader(); renderCard(); refreshMap(); renderHud(); updateHeadUi();
-  updateTurnBanner();
+  updateTurnBanner(); updateDriveChrome();
   if ($('sheet').classList.contains('show')) renderSheet();
+}
+
+/* =========================================================
+   A A TRANSPORTATION CO.  (sandbox fields + optional wants)
+   ========================================================= */
+function houseFromTitle(t){
+  const m = String(t || '').match(/\b(\d+[A-Za-z]?(?:\s*\/\s*\d+[A-Za-z]?)*)\b/);
+  return m ? m[1].replace(/\s+/g, '') : '';
+}
+function streetFromTitle(t){
+  return String(t || '')
+    .replace(/^\s*(?:START|STOP|DEST)\b[:\s.\-]*/i, '')
+    .replace(/^[\s·.\-]+/, '')
+    .replace(/^\d+[A-Za-z]?(?:\s*\/\s*\d+[A-Za-z]?)*\s+/, '')
+    .trim();
+}
+function assetNoOf(){
+  const m = ROUTE && ROUTE.meta || {};
+  return String(m.assetNo || m.bus || '').trim() || 'A 1748';
+}
+function powerStatusOf(){ return powerOn ? 'ON' : 'OFF'; }
+function startPointOf(){
+  const m = ROUTE && ROUTE.meta || {};
+  if (m.startPoint) return m.startPoint;
+  const s = stops.find(x => isDepot(x) || x.stopType === 'START') || stops[0];
+  return s ? s.title : '';
+}
+function endPointOf(){
+  const m = ROUTE && ROUTE.meta || {};
+  if (m.endPoint) return m.endPoint;
+  const s = [...stops].reverse().find(x => isDepot(x) || x.stopType === 'DEST') || stops[stops.length - 1];
+  return s ? s.title : '';
+}
+function stopWhen(s){
+  const d = new Date();
+  const date = (s && s.stopDate) || d.toLocaleDateString();
+  const time = (s && s.time) || '';
+  return time ? `${date} · ${time}` : date;
+}
+function aaStopTypeOf(s){
+  if (s && (s.aaStopType === 'group_stop' || s.aaStopType === 'address')) return s.aaStopType;
+  return isCombinedStop(s) ? 'group_stop' : 'address';
+}
+function parentRequired(s){
+  if (!s) return false;
+  if (s.parentRequired) return true;
+  const blob = [s.title, ...(s.notes || []).map(n => n.text)].join(' ');
+  return /parent\s*\/\s*designee|parent or designee|designee required|parent required/i.test(blob);
+}
+function aaBitsHtml(s){
+  if (!s) return '';
+  const house = s.houseNo || houseFromTitle(s.title);
+  const street = s.street || streetFromTitle(s.title);
+  const loc = [house, street].filter(Boolean).join(' ') || s.title;
+  const pwr = powerStatusOf();
+  return `<div class="schoolBits">
+    <div class="sb"><span>ASSET # · SANDBOX</span>${esc(assetNoOf())}</div>
+    <div class="sb"><span>LOCATION</span>${esc(loc)}${s.town ? ' · ' + esc(s.town) : ''}</div>
+    <div class="sb"><span>STOP TYPE</span>${esc(aaStopTypeOf(s))}</div>
+    <div class="sb"><span>POWER · SANDBOX / MOCK</span><span class="powerTag ${pwr === 'ON' ? 'on' : 'off'}">${pwr}</span></div>
+    <div class="sb"><span>START → END</span>${esc(startPointOf() || '—')} → ${esc(endPointOf() || '—')}</div>
+    <div class="sb"><span>STOP DATE / TIME</span>${esc(stopWhen(s))}</div>
+  </div>`;
+}
+function saveWants(){ try { localStorage.setItem(WANTS_KEY, JSON.stringify(wants)); } catch(e){} }
+function syncWantsUi(){
+  const mapIds = { wantDwell:'dwell', wantPath:'path', wantSpeed:'speed', wantOffRoute:'offRoute', want2h:'alert2h', want2d:'alert2d' };
+  Object.keys(mapIds).forEach(id => { const el = $(id); if (el) el.checked = !!wants[mapIds[id]]; });
+  if ($('pathCadence')) $('pathCadence').value = String(wants.cadence || 5000);
+  if ($('powerBtn')) $('powerBtn').textContent = 'POWER: ' + powerStatusOf() + ' · SANDBOX';
+  if ($('profileBtn')) $('profileBtn').textContent = 'PROFILE: ' + districtProfile;
+  if ($('districtProfile')) $('districtProfile').value = districtProfile;
+  if ($('assetNoIn') && ROUTE && ROUTE.meta) $('assetNoIn').value = assetNoOf();
+}
+function persistProfileMeta(){
+  if (!ROUTE) return;
+  ROUTE.meta = sanitizeMeta(Object.assign({}, ROUTE.meta || {}, {
+    assetNo: ($('assetNoIn') && $('assetNoIn').value.trim()) || assetNoOf(),
+    powerStatus: powerStatusOf(),
+    districtProfile,
+    startPoint: startPointOf(),
+    endPoint: endPointOf()
+  }));
+  persistActiveCalibration();
+}
+function mphOf(ms){ return Math.max(0, Math.round((ms || 0) * 2.23694)); }
+function postedSpeedOf(s){
+  const n = s && finNum(s.postedSpeed);
+  return n != null && n > 0 ? Math.round(n) : null;
+}
+function distToActiveLeg(){
+  if (!pos || idx >= stops.length) return null;
+  const from = idx > 0 ? idx - 1 : idx;
+  const path = pathPtsForLeg(from);
+  if (!path.length) return hasPt(stops[idx]) ? haversine(pos, stops[idx]) : null;
+  let best = Infinity;
+  for (let i = 0; i < path.length; i++) best = Math.min(best, haversine(pos, path[i]));
+  return best;
+}
+function maybeOffRoute(){
+  if (!wants.offRoute || !driveMode){ offRouteFlagged = false; return; }
+  const d = distToActiveLeg();
+  if (d != null && d > 120){
+    if (!offRouteFlagged){
+      offRouteFlagged = true;
+      showDispatchAlert('OFF-ROUTE · sandbox dispatch flag. Bus is more than 120 m from the active leg.');
+    }
+  } else offRouteFlagged = false;
+}
+function maybeStartWindowAlerts(){
+  if (!stops.length) return;
+  const sched = schedStartMinutesForRun(currentRunNo());
+  if (sched == null) return;
+  const until = sched - nowMinutes();
+  if (wants.alert2h && !startAlert2hDone && until >= 0 && until <= 120){
+    startAlert2hDone = true;
+    showTimeAlert(`Start in ${until} min (2h alert)`, `Heads up, start is in ${until} minutes`, true);
+  }
+  if (wants.alert2d && !startAlert2dDone && until >= 0 && until <= 2 * 24 * 60){
+    startAlert2dDone = true;
+    showTimeAlert('Route start is inside the 2-day window', 'Route start is inside the two day window', true);
+  }
+}
+function recordPastPath(){
+  if (!wants.path || !pos){ pastPathLine.setLatLngs([]); return; }
+  const now = Date.now();
+  if (now - lastPathAt < (wants.cadence || 5000) && pastPath.length) return;
+  lastPathAt = now;
+  pastPath.push([pos.lat, pos.lng]);
+  if (pastPath.length > 800) pastPath.shift();
+  pastPathLine.setLatLngs(pastPath);
+}
+function updateWantHuds(){
+  const spd = $('speedHud'), dw = $('dwellHud');
+  if (spd){
+    const posted = postedSpeedOf(stops[idx]);
+    spd.textContent = `SPD ${mphOf(lastSpeed)} mph · POSTED ${posted != null ? posted + ' mph' : '-- (est.)'}`;
+    spd.classList.toggle('show', !!(driveMode && wants.speed));
+  }
+  if (dw){
+    const on = driveMode && wants.dwell && arrivedIdx === idx && dwellShownAt;
+    if (on) dw.textContent = 'DWELL ' + Math.max(0, Math.round((Date.now() - dwellShownAt) / 1000)) + 's';
+    dw.classList.toggle('show', !!on);
+  }
+}
+function updateParentBanner(){
+  const b = $('parentBanner'), t = $('parentTxt');
+  const s = idx < stops.length ? stops[idx] : null;
+  const on = !!(s && parentRequired(s));
+  if (b) b.classList.toggle('show', on);
+  if (t && s) t.textContent = s.title;
+}
+function updateRunCompleteUi(){
+  const box = $('runComplete'), txt = $('runCompleteTxt');
+  const done = stops.length && idx >= stops.length;
+  if (box) box.classList.toggle('show', !!(driveMode && done));
+  if (txt) txt.textContent = done ? `${stops.length} stops · ${totalPickups()} pickups` : '';
+  if (driveMode && done) document.body.classList.add('controls-open');
+}
+function updateDriveChrome(){
+  const stopEl = $('driveStop'), etaEl = $('driveEta');
+  if (stopEl){
+    if (!stops.length) stopEl.textContent = 'No route';
+    else if (idx >= stops.length) stopEl.textContent = 'Run Complete';
+    else stopEl.textContent = (stops[idx].title || 'Stop') + (parentRequired(stops[idx]) ? ' · PARENT / DESIGNEE REQUIRED' : '');
+  }
+  if (etaEl){
+    const clock = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+    const sched = idx < stops.length && stops[idx] ? stops[idx].time : '';
+    etaEl.textContent = sched ? `${clock} · ETA ${sched}` : clock;
+  }
+  const bar = $('driveProgBar');
+  if (bar) bar.style.width = (stops.length ? Math.min(idx, stops.length) / stops.length * 100 : 0) + '%';
+  updateWantHuds();
+  updateParentBanner();
+  updateRunCompleteUi();
+  recordPastPath();
+}
+function returnHome(){
+  document.body.classList.remove('controls-open');
+  const box = $('runComplete'); if (box) box.classList.remove('show');
+  resetRoute();
+  setDrive(false);
+}
+function switchToPmRun(){
+  const pm = store.routes.find(e => routeLabel(e) === 'PM' && e.id !== store.activeId) || store.routes.find(e => routeLabel(e) === 'PM');
+  if (!pm){ toast('No PM run saved yet'); return; }
+  document.body.classList.remove('controls-open');
+  const box = $('runComplete'); if (box) box.classList.remove('show');
+  draft = null;
+  activateRoute(pm.id);
+  resetRoute();
+  if (!driveMode) setDrive(true);
+  toast('Switched to PM run');
+}
+function saveOutbox(entry){
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]') || []; } catch(e){}
+  list.push(entry);
+  try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(list.slice(-80))); } catch(e){}
+}
+function showVoiceOut(msg){
+  const el = $('voiceOut');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 4200);
+}
+function applyVoiceEdit(text){
+  const t = String(text || '').trim();
+  if (!t){ showVoiceOut('Queued (Sandbox) · empty capture'); return; }
+  const s = idx < stops.length ? stops[idx] : null;
+  const entry = { at:new Date().toISOString(), route:ROUTE.name || '', idx, title:s ? s.title : '', transcript:t, status:'Queued (Sandbox)' };
+  saveOutbox(entry);
+  showVoiceOut('Queued (Sandbox) · ' + t);
+  if (s){
+    if (/^skip\b/i.test(t)) markAndAdvance('skipped');
+    else if (/^(served|next|done)\b/i.test(t)) markAndAdvance('served');
+    else if (/^move\b/i.test(t) && pos) moveStopHere();
+    else {
+      s.notes = (s.notes || []).concat([{ t:'info', text:'Voice edit: ' + t }]);
+      persistActiveCalibration();
+      renderAll();
+    }
+  }
+  setTimeout(() => {
+    entry.status = 'Synced to Sandbox Outbox';
+    try {
+      const list = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]') || [];
+      if (list.length){ list[list.length - 1] = entry; localStorage.setItem(OUTBOX_KEY, JSON.stringify(list.slice(-80))); }
+    } catch(e){}
+    showVoiceOut('Synced to Sandbox Outbox · ' + t);
+  }, 500);
+}
+function startVoiceEdit(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){
+    const typed = prompt('Voice capture unavailable. Type a sandbox stop edit:');
+    if (typed != null) applyVoiceEdit(typed);
+    else showVoiceOut('Queued (Sandbox)');
+    return;
+  }
+  const rec = new SR();
+  rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+  showVoiceOut('Listening… push-to-talk');
+  rec.onresult = ev => {
+    const said = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+    applyVoiceEdit(said);
+  };
+  rec.onerror = () => {
+    const typed = prompt('Voice capture unavailable. Type a sandbox stop edit:');
+    if (typed != null && String(typed).trim()) applyVoiceEdit(typed);
+    else {
+      const entry = { at:new Date().toISOString(), route:ROUTE.name || '', idx, title:(stops[idx] && stops[idx].title) || '', transcript:'', status:'Queued (Sandbox)' };
+      saveOutbox(entry);
+      showVoiceOut('Queued (Sandbox)');
+    }
+  };
+  try { rec.start(); } catch(e){
+    const typed = prompt('Voice capture unavailable. Type a sandbox stop edit:');
+    if (typed != null) applyVoiceEdit(typed);
+    else showVoiceOut('Queued (Sandbox)');
+  }
+}
+function profileStub(kind){
+  const payload = {
+    sandbox:true, profile:districtProfile, kind, at:new Date().toISOString(),
+    route: ROUTE && ROUTE.name || '', assetNo: assetNoOf(), powerStatus: powerStatusOf(),
+    note: 'Sandbox ' + kind + ' stub for ' + districtProfile + '. No live district connection.'
+  };
+  downloadBlob(`${districtProfile.toLowerCase()}-sandbox-${kind}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  toast(districtProfile + ' sandbox ' + kind + ' stub saved');
 }
 
 /* =========================================================
@@ -1921,12 +2389,12 @@ function renderHud(){
   if (!driveMode) return;
   const n = stops.length;
   if (idx >= n){
-    $('hudKick').textContent = 'ROUTE COMPLETE'; $('hudStat').textContent = '';
+    $('hudKick').textContent = 'RUN COMPLETE'; $('hudStat').textContent = '';
     $('hudTitle').textContent = n ? `${n} stops \u00B7 ${totalPickups()} pickups` : 'No route loaded';
     $('hudPills').innerHTML = headOn ? `<span class="pill onb">ON: ${onBoardCount()}</span>` : '';
     $('hudNote').style.display = 'none';
-    $('hudNext').disabled = true; $('hudSkip').disabled = true; $('hudUndo').disabled = !n;
-    updateHeadUi(); updateTurnBanner(); return;
+    $('hudNext').disabled = true; if ($('hudSkip')) $('hudSkip').disabled = true; if ($('hudUndo')) $('hudUndo').disabled = !n;
+    updateHeadUi(); updateTurnBanner(); updateDriveChrome(); return;
   }
   const s = stops[idx];
   const kick = progTextFor(idx) + (s.time ? ' \u00B7 ' + s.time : '');
@@ -1950,8 +2418,8 @@ function renderHud(){
   const hn = $('hudNote');
   if (nt){ hn.className = nt.t; hn.innerHTML = `<b>${esc(LABELS[nt.t] || '')}</b>${esc(nt.text.length > 90 ? nt.text.slice(0, 88) + '\u2026' : nt.text)}`; hn.style.display = 'block'; }
   else hn.style.display = 'none';
-  $('hudNext').disabled = false; $('hudSkip').disabled = false; $('hudUndo').disabled = idx === 0;
-  updateHud(); updateHeadUi(); updateTurnBanner();
+  $('hudNext').disabled = false; if ($('hudSkip')) $('hudSkip').disabled = false; if ($('hudUndo')) $('hudUndo').disabled = idx === 0;
+  updateHud(); updateHeadUi(); updateTurnBanner(); updateDriveChrome();
 }
 
 // While driving, nothing may leave the phone: fetch / XHR / beacons are switched off.
@@ -1970,35 +2438,63 @@ function lockNet(on){
     }
   } catch(e){}
 }
+function bumpMapSize(){
+  map.invalidateSize({ animate:false });
+  try { osmTiles.redraw(); } catch(e){}
+  applyMapHeading();
+}
+function forceLineOn(){
+  lineOn = true;
+  try { localStorage.setItem(LINE_KEY, '1'); } catch(e){}
+  applyLine();
+  try { applyMapTheme(); } catch(e){}
+}
 function setDrive(on){
   driveMode = on;
   document.body.classList.toggle('drive', on);
+  if (!on) document.body.classList.remove('controls-open');
+  if (on) forceLineOn();
   lockNet(on);
   if (on){
     try { const el = document.documentElement;
       if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI:'hide' }).catch(() => {}); } catch(e){}
     keepAwake();
+    maybeStartWindowAlerts();
   } else {
     try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch(e){}
+    const rc = $('runComplete'); if (rc) rc.classList.remove('show');
   }
   renderHud();
-  applyMapHeading();
-  map.invalidateSize();
+  updateDriveChrome();
+  refreshMap();
+  bumpMapSize();
   follow = true; $('recenter').style.display = 'none'; fit(true);
-  requestAnimationFrame(() => { map.invalidateSize(); applyMapHeading(); fit(true); });
-  setTimeout(() => { map.invalidateSize(); applyMapHeading(); follow = true; $('recenter').style.display = 'none'; fit(true); updateTurnBanner(); }, 150);
+  if (on) requestAnimationFrame(() => { try { map.invalidateSize({ animate:false }); } catch(e){} fit(true); });
+  requestAnimationFrame(() => { bumpMapSize(); fit(true); });
+  setTimeout(() => { bumpMapSize(); follow = true; $('recenter').style.display = 'none'; fit(true); updateTurnBanner(); updateDriveChrome(); }, 150);
+  setTimeout(() => { bumpMapSize(); fit(true); }, 400);
+  setTimeout(() => { bumpMapSize(); if (follow) fit(true); }, 700);
 }
-$('driveBtn').onclick = () => {
+$('driveBtn').onclick = async () => {
   if (!stops.length){ toast('Load a route first (gear icon)'); return; }
+  forceLineOn();
+  await ensureNavLegs();
   if (!gpsUserOff && gpsWatch == null && !sim) startGps();
   setDrive(true);
   checkDepartTimeAlert();
 };
-$('hudExit').onclick = () => setDrive(false);
+$('hudExit').onclick = () => { document.body.classList.remove('controls-open'); setDrive(false); };
 $('hudNext').onclick = () => markAndAdvance('served');
-$('hudSkip').onclick = () => markAndAdvance('skipped');
-$('hudUndo').onclick = () => goBack();
+if ($('hudSkip')) $('hudSkip').onclick = () => markAndAdvance('skipped');
+if ($('hudUndo')) $('hudUndo').onclick = () => goBack();
 if ($('hudRestartRun')) $('hudRestartRun').onclick = () => restartRun();
+if ($('hudVoiceEdit')) $('hudVoiceEdit').onclick = startVoiceEdit;
+if ($('hudModeLeg')) $('hudModeLeg').onclick = () => { fitActiveLeg(); toast('Active leg framed'); };
+if ($('hudControls')) $('hudControls').onclick = () => {
+  document.body.classList.toggle('controls-open');
+  bumpMapSize();
+  setTimeout(() => { bumpMapSize(); fit(true); }, 80);
+};
 
 /* =========================================================
    STOP STATUS + LOCAL ACTIVITY LOG
@@ -2189,7 +2685,7 @@ function go(i, opts){
   const switched = idx !== prev && prevRun && newRun && prevRun !== newRun;
   if (switched) resetTrackState();
   else { inside = 0; approachedIdx = -1; lastDist = null; arrivedIdx = -1; dwell = null; pass = null; busAck = false; }
-  if (idx !== prev) lastSpokenStopKey = '';
+  if (idx !== prev){ lastSpokenStopKey = ''; cancelNavVoice(); }
   revealUntil = 0;                       // names always re-mask on a stop change
   if (!gpsWanted && !sim) snapPosToRoute();
   if (pos && idx < stops.length && hasPt(stops[idx])) lastDist = haversine(pos, stops[idx]);
@@ -2287,6 +2783,8 @@ function onPosition(lat, lng, acc, src, spd, heading){
   drvMark.setLatLng([lat, lng]);
   applyMapHeading();
   updateTurnBanner();
+  updateDriveChrome();
+  maybeOffRoute();
   if (idx >= stops.length) return;
   if (!hasPt(stops[idx])){ updateDist(null); return; }   // no coordinates: manual SERVED / SKIP only
   const s = stops[idx], d = haversine(pos, stops[idx]);
@@ -2337,7 +2835,7 @@ function onPosition(lat, lng, acc, src, spd, heading){
 // Inside the fence: "AT STOP". Leaving after a real dwell → served; blasting through with no slow-down → skipped.
 function arrive(d, now){
   now = now || Date.now();
-  arrivedIdx = idx; inside = 0;
+  arrivedIdx = idx; inside = 0; dwellShownAt = now;
   dwell = { minD:d, movSince:0, enteredAt:now, slowMs:0, lastTick:now };
   maybeSpeakTurnaroundForStop(idx);
   checkSchoolTimeAlert(idx);
@@ -2369,7 +2867,7 @@ function dwellStep(d, fm, v, src, now){
   } else dwell.movSince = 0;
 }
 function finishDwell(outcome){
-  arrivedIdx = -1; dwell = null; pass = null;
+  arrivedIdx = -1; dwell = null; pass = null; dwellShownAt = 0;
   markAndAdvance(outcome, { auto:true });
 }
 
@@ -2395,7 +2893,7 @@ function startGps(){
     toast('GPS needs a secure page. Open this app from http://localhost or an https address, not a file or a plain http network address.');
     return;
   }
-  gpsWanted = true; gpsUserOff = false;
+  gpsWanted = true; gpsUserOff = false; forceLineOn();
   if (gpsWatch != null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
   gpsState = 'searching';
   if (stops.length && !stops.some(hasPt)) toast('GPS is on, but no stop has map coordinates yet, so it cannot auto-advance. Use SERVED / SKIP, or add lat/lng to the stops.');
@@ -2482,6 +2980,7 @@ function simEnterDwell(){
   simPhase = 'dwell';
   simDwell = 0;
   arrivedIdx = idx;           // HUD "AT STOP" only — onPosition does not advance during sim
+  dwellShownAt = Date.now();
   maybeSpeakTurnaroundForStop(idx);
   checkSchoolTimeAlert(idx);
   maybeShowStagingOnArrival(idx);
@@ -2495,8 +2994,42 @@ function simAdvanceServed(){
   simPath = null; simPathI = 0; simPathKey = '';
   if (idx < stops.length && hasPt(stops[idx])) hopSimToStop(idx);
 }
-function startSim(){
+async function ensureNavLegs(){
+  if (!stops.length) return;
+  const jobs = [];
+  for (let i = 0; i < stops.length - 1; i++){
+    if (!onActiveRun(i) && !onActiveRun(i + 1)) continue;
+    if (!hasPt(stops[i]) || !hasPt(stops[i + 1])) continue;
+    const hasLeg = Array.isArray(stops[i].leg) && stops[i].leg.length >= 2;
+    const hasSteps = Array.isArray(stops[i].steps) && stops[i].steps.length;
+    if (!hasLeg || !hasSteps) jobs.push(i);
+  }
+  if (!jobs.length) return;
+  toast('Loading turn-by-turn roads…');
+  let cursor = 0;
+  async function worker(){
+    for (;;){
+      const n = cursor++; if (n >= jobs.length) return;
+      const i = jobs[n];
+      try {
+        const r = await osrmPair(stops[i], stops[i + 1]);
+        if (r && r.pts && r.pts.length >= 2){
+          stops[i].leg = (window.RNRoad && RNRoad.simplify) ? RNRoad.simplify(r.pts, 2) : r.pts;
+          stops[i].steps = r.steps || inferTurnsFromLeg(stops[i].leg);
+        }
+      } catch(e){
+        if (!stops[i].steps) stops[i].steps = inferTurnsFromLeg(stops[i].leg || legPts(i));
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, () => worker()));
+  try { persistActiveCalibration(); } catch(e){}
+  refreshMap();
+}
+async function startSim(){
   if (idx >= stops.length) return;
+  forceLineOn();
+  await ensureNavLegs();
   const t = stops[idx];
   let from = null;
   for (let k = idx - 1; k >= 0; k--) if (hasPt(stops[k])){ from = stops[k]; break; }
@@ -2507,12 +3040,14 @@ function startSim(){
   simPath = null; simPathI = 0; simPathKey = '';
   simPhase = 'drive';
   inside = 0; arrivedIdx = -1; dwell = null; pass = null;
+  if (hasPt(t) && sim.lat){ pos = { lat:sim.lat, lng:sim.lng, acc:5 }; lastDist = haversine(pos, t); }
   if (!stops.some(hasPt)) toast('Simulating without map coordinates: stepping through every stop, about 3 seconds each.');
   else if (!routeHasRoadLegs(stops)) toast('No road line cached yet — sim will use straight segments. Snap pins to road while online for road-following.');
   $('simBtn').innerHTML = '&#9632; STOP SIMULATION';
   $('simBtn').classList.add('warn');
   setGpsUi(); keepAwake();
   if (hasPt(t)) onPosition(sim.lat, sim.lng, 5, 'sim', SIM_SPEED);
+  setDrive(true);
   simTimer = setInterval(simTick, 100);
   checkDepartTimeAlert();
 }
@@ -2586,6 +3121,60 @@ function speakNow(text){
   u.lang = 'en-US'; u.rate = 1.0;
   try { speechSynthesis.speak(u); } catch(e){}
 }
+function speakNav(key, text){
+  if (!voiceOn || !hasVoice) return;
+  const t = String(text || '').trim();
+  if (!t || navSpoken[key]) return;
+  navSpoken[key] = true;
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'en-US'; u.rate = 1.0;
+  try { speechSynthesis.speak(u); } catch(e){}
+}
+function cancelNavVoice(){
+  navSpoken = Object.create(null);
+  navVoiceLeg = '';
+  try { speechSynthesis.cancel(); } catch(e){}
+}
+function spokenDist(m){
+  if (m == null) return '';
+  if (m >= 350) return (m / 1609.344).toFixed(m > 800 ? 1 : 2).replace(/\.0$/, '') + ' miles';
+  const ft = Math.max(50, Math.round(m * 3.28084 / 50) * 50);
+  return ft + ' feet';
+}
+function updateNavVoice(){
+  if (!voiceOn || idx >= stops.length) return;
+  const leg = [store.activeId || '', idx, stops[idx] && stops[idx].title].join('|');
+  if (navVoiceLeg !== leg){
+    navVoiceLeg = leg;
+    navSpoken = Object.create(null);
+  }
+  const dest = stops[idx];
+  const man = nextManeuver();
+  const heading = currentHeading();
+  const steps = navSteps();
+  const road = ((steps.find(st => st && st.n) || {}).n) || '';
+  const nextRoad = (steps.find(st => isRealTurn(st) && st.n) || {}).n || '';
+  if (!navSpoken.depart){
+    let msg = 'Head ' + (heading != null ? cardinalWord(heading) : 'ahead');
+    if (road) msg += ' on ' + spokenText(road);
+    if (nextRoad && nextRoad !== road) msg += ' toward ' + spokenText(nextRoad);
+    else if (dest) msg += ' toward ' + spokenText(dest.title);
+    speakNav('depart', msg);
+    if (dest && parentRequired(dest)) speakNav('parent', 'Parent or designee required at ' + spokenText(dest.title));
+  }
+  if (!man) return;
+  const keyBase = [man.st.t, man.st.m, man.st.n, man.st.lat, man.st.lng].join('|');
+  if (man.arrive){
+    speakNav('arrive|' + leg, 'Arrive at ' + spokenText(dest.title));
+    return;
+  }
+  if (!isRealTurn(man.st) || man.remain == null) return;
+  const destName = dest && dest.title && man.st.n === dest.title;
+  const action = maneuverVerb(man.st).toLowerCase() + (man.st.n ? ((destName ? ' toward ' : ' onto ') + spokenText(man.st.n)) : '');
+  if (man.remain <= 396 && man.remain > 110) speakNav('far|' + keyBase, 'In ' + spokenDist(man.remain) + ', ' + action);
+  if (man.remain <= 91 && man.remain > 35) speakNav('near|' + keyBase, 'In ' + spokenDist(man.remain) + ', ' + action);
+  if (man.remain <= 35) speakNav('now|' + keyBase, maneuverVerb(man.st) + (man.st.n ? ((destName ? ' toward ' : ' onto ') + spokenText(man.st.n)) : ''));
+}
 function spokenText(s){
   return String(s || '').replace(/\bSt\b/g,'Street').replace(/\bRd\b/g,'Road').replace(/\bAve\b/g,'Avenue')
           .replace(/\bRte\b/g,'Route').replace(/&/g,'and').replace(/\//g,' ');
@@ -2641,15 +3230,18 @@ function hideTimeAlert(){
   if (a) a.classList.remove('show');
   if (h) h.classList.remove('show');
 }
-function showTimeAlert(msg, speakMsg){
-  if (!timeAlertsOn) return;
+function showTimeAlert(msg, speakMsg, force){
+  if (!timeAlertsOn && !force) return;
   const run = currentRunNo();
   if (timeAlertMutedRun[run]) return;
   const a = $('timeAlert'), at = $('timeAlertTxt');
   const h = $('timeAlertHud'), ht = $('timeAlertHudTxt');
   if (a){ a.classList.add('show'); if (at) at.textContent = msg; }
   if (h){ h.classList.add('show'); if (ht) ht.textContent = msg; }
-  if (voiceOn) speakNow(speakMsg || msg);
+  if (voiceOn){
+    if (driveMode || sim || gpsWanted) speakNav('alert|' + msg, speakMsg || msg);
+    else speakNow(speakMsg || msg);
+  }
 }
 function dismissTimeAlert(){
   timeAlertMutedRun[currentRunNo()] = true;
@@ -2659,6 +3251,7 @@ function resetTimeAlertFlags(){
   timeAlertMutedRun = Object.create(null);
   timeAlertStartDone = Object.create(null);
   timeAlertSchoolDone = Object.create(null);
+  startAlert2hDone = false; startAlert2dDone = false;
   hideTimeAlert();
 }
 function schedStartMinutesForRun(run){
@@ -2716,8 +3309,8 @@ function setTimeAlertUi(){
 $('voiceBtn').onclick = () => {
   if (!hasVoice){ $('voiceBtn').textContent = 'NO VOICE'; $('voiceBtn').disabled = true; return; }
   voiceOn = !voiceOn; setVoiceUi();
-  if (voiceOn) speakNow('Voice on. Turnarounds and time alerts only.');
-  else { try { speechSynthesis.cancel(); } catch(e){} }
+  if (voiceOn) speakNow('Voice on. Turn by turn guidance.');
+  else cancelNavVoice();
 };
 $('timeAlertBtn').onclick = () => {
   timeAlertsOn = !timeAlertsOn;
@@ -2742,7 +3335,12 @@ let pinBuf = '';
     pad.appendChild(b);
   });
 })();
-function openPin(){ pinBuf = ''; drawDots(); $('pinOv').classList.add('show'); }
+function openPin(){
+  pinBuf = ''; pinSetup = !namePin; drawDots();
+  const h = $('pinHint');
+  if (h) h.textContent = pinSetup ? 'Choose a 4-digit PIN for this device' : 'Rider names show briefly after unlock';
+  $('pinOv').classList.add('show');
+}
 function closePin(){ $('pinOv').classList.remove('show'); pinBuf = ''; }
 function drawDots(){ [...$('dots').children].forEach((d, i) => d.classList.toggle('f', i < pinBuf.length)); }
 function pinKey(k){
@@ -2751,7 +3349,11 @@ function pinKey(k){
   else if (pinBuf.length < 4) pinBuf += k;
   drawDots();
   if (pinBuf.length === 4){
-    if (pinBuf === PIN){ closePin(); reveal(); }
+    if (pinSetup){
+      namePin = pinBuf; pinSetup = false;
+      try { localStorage.setItem(PIN_KEY, namePin); } catch(e){}
+      closePin(); reveal();
+    } else if (namePin && pinBuf === namePin){ closePin(); reveal(); }
     else {
       const d = $('dots'); d.classList.add('shake');
       setTimeout(() => { d.classList.remove('shake'); pinBuf = ''; drawDots(); }, 400);
@@ -2970,26 +3572,36 @@ if ($('dispatchSpeak')) $('dispatchSpeak').onclick = speakDispatch;
 function maneuverIcon(st){
   const m = String((st && (st.m || st.modifier)) || '').toLowerCase();
   const t = String((st && (st.t || st.type)) || '').toLowerCase();
-  if (/uturn|u-turn|turnaround/.test(m) || t === 'uturn') return '\u21B6';
-  if (m.includes('left')) return '\u2190';
-  if (m.includes('right')) return '\u2192';
+  if (/uturn|u-turn|turnaround/.test(m) || t === 'uturn') return '\u21BA';
+  if (m.includes('sharp left')) return '\u2B0F';
+  if (m.includes('slight left')) return '\u2196';
+  if (m.includes('left')) return '\u21B0';
+  if (m.includes('sharp right')) return '\u2B0E';
+  if (m.includes('slight right')) return '\u2197';
+  if (m.includes('right')) return '\u21B1';
   if (t === 'arrive' || t === 'end of road') return '\u25CF';
   return '\u2191';
 }
-function maneuverLabel(st){
+function maneuverVerb(st){
   const m = String((st && (st.m || st.modifier)) || '').toLowerCase();
   const t = String((st && (st.t || st.type)) || '').toLowerCase();
+  if (/uturn|u-turn/.test(m) || t === 'uturn') return 'Make a U-turn';
+  if (m.includes('sharp left')) return 'Turn sharp left';
+  if (m.includes('slight left')) return 'Bear left';
+  if (m.includes('left')) return 'Turn left';
+  if (m.includes('sharp right')) return 'Turn sharp right';
+  if (m.includes('slight right')) return 'Bear right';
+  if (m.includes('right')) return 'Turn right';
+  if (t === 'arrive') return 'Arrive';
+  if (t === 'roundabout' || t === 'rotary') return 'Enter the roundabout';
+  if (t === 'merge') return 'Merge';
+  if (t === 'fork') return m.includes('left') ? 'Keep left' : 'Keep right';
+  return 'Continue';
+}
+function maneuverLabel(st){
   const name = String((st && (st.n || st.name)) || '').trim();
-  let verb = 'Continue';
-  if (/uturn|u-turn/.test(m) || t === 'uturn') verb = 'Turn around';
-  else if (m.includes('sharp left')) verb = 'Sharp left';
-  else if (m.includes('slight left')) verb = 'Slight left';
-  else if (m.includes('left')) verb = 'Turn left';
-  else if (m.includes('sharp right')) verb = 'Sharp right';
-  else if (m.includes('slight right')) verb = 'Slight right';
-  else if (m.includes('right')) verb = 'Turn right';
-  else if (t === 'arrive') verb = 'Arrive';
-  else if (t === 'roundabout' || t === 'rotary') verb = 'Roundabout';
+  const verb = maneuverVerb(st);
+  if (verb === 'Arrive') return name ? `Arrive at ${name}` : 'Arrive';
   return name ? `${verb} onto ${name}` : verb;
 }
 function isRealTurn(st){
@@ -3048,76 +3660,134 @@ function inferTurnsFromLeg(leg){
   }
   return out.length ? out : null;
 }
+let pathAlong = { key:'', m:0 };
+function pathCum(path){
+  const c = [0];
+  for (let i = 1; i < path.length; i++) c.push(c[i - 1] + haversine(path[i - 1], path[i]));
+  return c;
+}
+function projectAlong(path, pt, minM){
+  const cum = pathCum(path);
+  let best = { d: Infinity, m: minM || 0 };
+  for (let i = 0; i < path.length - 1; i++){
+    const a = path[i], b = path[i + 1];
+    const seg = Math.max(1e-6, cum[i + 1] - cum[i]);
+    const lat0 = ((a.lat + b.lat) / 2) * Math.PI / 180;
+    const cos = Math.cos(lat0);
+    const ax = a.lng * cos, ay = a.lat, bx = b.lng * cos, by = b.lat;
+    const px = pt.lng * cos, py = pt.lat;
+    const dx = bx - ax, dy = by - ay;
+    let t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1e-12);
+    t = Math.max(0, Math.min(1, t));
+    const q = { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
+    const d = haversine(pt, q);
+    const m = cum[i] + t * seg;
+    if (minM != null && m + 18 < minM) continue;
+    if (d < best.d - 0.5 || (Math.abs(d - best.d) <= 0.5 && m >= best.m)) best = { d, m };
+  }
+  return best;
+}
 function remainingOnPath(path, target){
   if (!path || path.length < 2 || !pos) return null;
-  let bestI = 0, bestD = Infinity, bestPt = path[0];
-  for (let i = 0; i < path.length; i++){
-    const d = haversine(pos, path[i]);
-    if (d < bestD){ bestD = d; bestI = i; bestPt = path[i]; }
-  }
-  let left = haversine(pos, bestPt);
-  if (target && target.lat != null){
-    let tI = bestI, tD = Infinity;
-    for (let i = bestI; i < path.length; i++){
-      const d = haversine({ lat:target.lat, lng:target.lng }, path[i]);
-      if (d < tD){ tD = d; tI = i; }
+  const key = path.length + '|' + path[0].lat.toFixed(5) + '|' + path[path.length - 1].lng.toFixed(5);
+  if (pathAlong.key !== key) pathAlong = { key, m: 0 };
+  const hit = projectAlong(path, pos, pathAlong.m);
+  if (hit.d <= 45 || hit.m >= pathAlong.m) pathAlong.m = Math.max(pathAlong.m, hit.m);
+  const total = pathCum(path).pop();
+  let endM = total;
+  if (target && target.lat != null) endM = projectAlong(path, { lat: target.lat, lng: target.lng }, 0).m;
+  return Math.max(0, endM - pathAlong.m);
+}
+function navLegIndex(){
+  if (idx <= 0) return 0;
+  return Math.max(0, idx - 1);
+}
+function navSteps(){
+  const legIdx = navLegIndex();
+  const from = stops[legIdx];
+  const raw = (from && from.steps) || inferTurnsFromLeg(from && from.leg) || inferTurnsFromLeg(legPts(legIdx)) || [];
+  const dest = stops[Math.min(legIdx + 1, stops.length - 1)];
+  return raw.map((st, i) => {
+    if (st && st.n) return st;
+    const turn = isRealTurn(st);
+    let name = '';
+    if (turn){
+      for (let j = i + 1; j < raw.length; j++) if (raw[j] && raw[j].n){ name = raw[j].n; break; }
+      if (!name && dest) name = dest.title || '';
+    } else {
+      for (let j = i - 1; j >= 0; j--) if (raw[j] && raw[j].n){ name = raw[j].n; break; }
+      if (!name) for (let j = i + 1; j < raw.length; j++) if (raw[j] && raw[j].n){ name = raw[j].n; break; }
     }
-    for (let i = bestI; i < tI; i++) left += haversine(path[i], path[i + 1]);
-    return left;
-  }
-  for (let i = bestI; i < path.length - 1; i++) left += haversine(path[i], path[i + 1]);
-  return left;
+    return Object.assign({}, st, { n: name });
+  });
+}
+let remainHoldKey = '', remainHoldVal = null;
+function holdRemain(key, remain){
+  if (key !== remainHoldKey){ remainHoldKey = key; remainHoldVal = remain; return remain; }
+  if (remain == null) return remainHoldVal;
+  if (remainHoldVal != null && remain > remainHoldVal + 20) return remainHoldVal;
+  remainHoldVal = remain;
+  return remain;
+}
+function remainToStop(){
+  const path = pathPtsForLeg(navLegIndex());
+  const along = remainingOnPath(path, null);
+  const raw = along != null ? along : ((pos && idx < stops.length && hasPt(stops[idx])) ? haversine(pos, stops[idx]) : lastDist);
+  return holdRemain('stop|' + idx, raw);
 }
 function nextManeuver(){
-  if (idx >= stops.length || idx <= 0){
-    if (idx === 0 && stops[0]){
-      const steps = stops[0].steps || inferTurnsFromLeg(stops[0].leg);
-      const st = (steps || []).find(isRealTurn);
-      return st ? { st, remain: remainingOnPath(pathPtsForLeg(0), st) } : null;
-    }
-    return null;
+  if (idx >= stops.length) return null;
+  const dest = stops[idx];
+  const toStop = remainToStop();
+  const nearStop = lastDist != null ? lastDist : toStop;
+  const closeStop = (toStop != null && toStop <= 32) || (nearStop != null && nearStop <= 32);
+  if (closeStop && (nearStop == null || nearStop <= 90) && (toStop == null || toStop <= 90)){
+    return { st:{ t:'arrive', m:'', n: dest ? dest.title : '', d:0, lat: dest && dest.lat, lng: dest && dest.lng }, remain: Math.min(toStop != null ? toStop : 99, nearStop != null ? nearStop : 99), arrive:true };
   }
-  const legIdx = Math.max(0, idx - 1);
-  const from = stops[legIdx];
-  const steps = (from && from.steps) || inferTurnsFromLeg(from && from.leg) || inferTurnsFromLeg(legPts(legIdx));
-  if (!steps || !steps.length){
-    const named = (from && from.steps || []).find(st => st && st.n);
-    if (named) return { st: named, remain: remainingOnPath(pathPtsForLeg(legIdx), named) };
-    return null;
-  }
-  const path = pathPtsForLeg(legIdx);
+  const steps = navSteps();
+  const path = pathPtsForLeg(navLegIndex());
   for (const st of steps){
-    if (!isRealTurn(st)) continue;
-    if (st.lat == null || !pos) return { st, remain: st.d };
-    const remain = remainingOnPath(path, st);
-    if (remain != null && remain > 12) return { st, remain };
-    if (haversine(pos, { lat:st.lat, lng:st.lng }) > 18) return { st, remain: haversine(pos, { lat:st.lat, lng:st.lng }) };
+    if (!isRealTurn(st) || String(st.t || '').toLowerCase() === 'arrive') continue;
+    let remain = null;
+    if (st.lat != null && pos) remain = remainingOnPath(path, st);
+    if (remain == null && st.lat != null && pos) remain = haversine(pos, { lat:st.lat, lng:st.lng });
+    if (remain == null) remain = st.d;
+    if (remain != null && remain > 12) return { st, remain: holdRemain('man|' + idx + '|' + (st.lat || '') + '|' + (st.lng || '') + '|' + (st.m || ''), remain), arrive:false };
   }
-  const last = steps[steps.length - 1];
-  return last ? { st: last, remain: remainingOnPath(path, last) } : null;
+  const road = (steps.find(st => st && st.n) || {}).n || '';
+  return { st:{ t:'continue', m:'straight', n: road || (dest && dest.title) || '', d:0 }, remain: toStop, arrive:false };
+}
+function bannerDistance(remain, far){
+  if (remain == null) return '';
+  const f = fmtDist(remain);
+  if (far && remain > 91) return 'In ' + f.v + ' ' + f.u;
+  return f.v + ' ' + f.u;
 }
 function updateTurnBanner(){
   const el = $('turnBanner'); if (!el) return;
   const nav = driveMode || sim || gpsWanted;
   document.body.classList.toggle('nav-on', !!nav && idx < stops.length);
-  if (!nav || idx >= stops.length){ el.classList.remove('show'); return; }
+  if (!nav || idx >= stops.length){ el.classList.remove('show'); updateNavVoice(); return; }
   const man = nextManeuver();
-  if (!man || !isRealTurn(man.st)){
+  if (!man){
     const s = stops[idx];
+    const h = currentHeading();
     $('turnIcon').textContent = '\u2191';
-    $('turnStreet').textContent = s ? ('To ' + s.title) : 'Continue';
-    const f = lastDist != null ? fmtDist(lastDist) : null;
-    $('turnDist').textContent = f ? (f.v + ' ' + f.u) : '';
+    $('turnStreet').textContent = s ? ('Continue toward ' + s.title) : 'Continue';
+    const remain = remainToStop();
+    $('turnDist').textContent = remain != null ? bannerDistance(remain, false) : (h != null ? cardinalOf(h) : '');
     el.classList.add('show');
+    updateNavVoice();
     return;
   }
   $('turnIcon').textContent = maneuverIcon(man.st);
-  $('turnStreet').textContent = maneuverLabel(man.st);
-  if (man.remain != null){
-    const f = fmtDist(man.remain);
-    $('turnDist').textContent = f.v + ' ' + f.u;
-  } else $('turnDist').textContent = '';
+  if (man.arrive) $('turnStreet').textContent = 'Arrive at ' + spokenText(stops[idx] && stops[idx].title || man.st.n);
+  else if (!isRealTurn(man.st)) $('turnStreet').textContent = man.st.n ? ('Continue on ' + man.st.n) : ('Continue toward ' + (stops[idx] && stops[idx].title || 'next stop'));
+  else if (stops[idx] && man.st.n === stops[idx].title) $('turnStreet').textContent = maneuverVerb(man.st) + ' toward ' + man.st.n;
+  else $('turnStreet').textContent = maneuverLabel(man.st);
+  $('turnDist').textContent = bannerDistance(man.remain, !man.arrive && man.remain != null && man.remain > 91);
   el.classList.add('show');
+  updateNavVoice();
 }
 
 /* =========================================================
@@ -3283,7 +3953,15 @@ function sanitizeStop(s){
     leg: sanitizeLeg(s.leg),
     steps: sanitizeSteps(s.steps),
     // optional per-stop geofence override in meters (school campuses often need 120–150)
-    fenceM: (() => { const f = finNum(s.fenceM); return f != null && f >= 15 && f <= 400 ? Math.round(f) : null; })()
+    fenceM: (() => { const f = finNum(s.fenceM); return f != null && f >= 15 && f <= 400 ? Math.round(f) : null; })(),
+    houseNo: String(s.houseNo || houseFromTitle(rawTitle) || '').trim(),
+    street: String(s.street || streetFromTitle(rawTitle) || '').trim(),
+    aaStopType: (s.aaStopType === 'group_stop' || s.aaStopType === 'address') ? s.aaStopType
+      : ((s.stopGroup === 'combined' || s.stopType === 'combined' || /\d+\s*\/\s*\d+/.test(rawTitle)) ? 'group_stop' : 'address'),
+    parentRequired: !!(s.parentRequired || /parent\s*\/\s*designee|parent or designee|designee required|parent required/i.test(
+      [rawTitle, ...((Array.isArray(s.notes) ? s.notes : []).map(n => (n && n.text) || n))].join(' '))),
+    stopDate: String(s.stopDate || s.date || '').trim(),
+    postedSpeed: (() => { const p = finNum(s.postedSpeed); return p != null && p > 0 && p < 90 ? Math.round(p) : null; })()
   };
 }
 function sanitizeLeg(l){
@@ -3311,12 +3989,16 @@ function sanitizeMeta(m){
   m = m || {};
   const s = v => String(v == null ? '' : v).trim(), n = v => { const x = finNum(v); return x == null ? null : x; };
   return { routeId:s(m.routeId), name:s(m.name), bus:s(m.bus), startTime:s(m.startTime), endTime:s(m.endTime),
-           totalRiders:n(m.totalRiders), maxLoad:n(m.maxLoad), anchor:s(m.anchor) };
+           totalRiders:n(m.totalRiders), maxLoad:n(m.maxLoad), anchor:s(m.anchor),
+           assetNo:s(m.assetNo || m.bus), powerStatus: String(m.powerStatus || '').toUpperCase() === 'OFF' ? 'OFF' : 'ON',
+           districtProfile: PROFILES.includes(m.districtProfile) ? m.districtProfile : '',
+           startPoint:s(m.startPoint), endPoint:s(m.endPoint) };
 }
 function metaSummary(m){
   const bits = [];
   if (m.routeId) bits.push('Route ' + m.routeId);
-  if (m.bus) bits.push('Bus ' + m.bus);
+  if (m.assetNo || m.bus) bits.push('Asset ' + (m.assetNo || m.bus));
+  if (m.bus && m.assetNo && m.bus !== m.assetNo) bits.push('Bus ' + m.bus);
   if (m.startTime || m.endTime) bits.push((m.startTime || '?') + ' \u2192 ' + (m.endTime || '?'));
   if (m.totalRiders != null) bits.push(m.totalRiders + ' riders');
   return bits.join(' \u00B7 ');
@@ -3406,6 +4088,11 @@ function applyRoute(r){
   const clean = r && Array.isArray(r.stops) && r.stops.length ? (sanitizeRoute(r) || r) : { name:'', meta:{}, routes:[], stops:[] };
   if (clean && !clean.stagingMap && r && r.stagingMap) clean.stagingMap = sanitizeDataUrl(r.stagingMap);
   ROUTE = clean; stops = clean.stops;
+  powerOn = !(ROUTE.meta && ROUTE.meta.powerStatus === 'OFF');
+  if (ROUTE.meta && PROFILES.includes(ROUTE.meta.districtProfile)) districtProfile = ROUTE.meta.districtProfile;
+  pastPath = []; lastPathAt = 0; offRouteFlagged = false; dwellShownAt = 0;
+  pastPathLine.setLatLngs([]);
+  syncWantsUi();
   resetStopStatus();                       // never bleed served/skipped colors into another route
   resetHeadcount();                        // headcount is per drive session
   syncEnvUi();
@@ -3483,7 +4170,10 @@ function normalizeParsed(res){
              placeholder: s.placeholder || s.hidden, hidden: s.hidden || s.placeholder,
              amEntrance: pick('amEntrance', 'amDropOff'), pmEntrance: pick('pmEntrance', 'pmPickUp'),
              stagingBay: pick('stagingBay', 'staging'), stagingMap: pick('stagingMap'), steps: s.steps, leg: s.leg,
-             lat: pick('lat', 'latitude'), lng: pick('lng', 'lon', 'long', 'longitude'), riders, dropoffs, notes };
+             lat: pick('lat', 'latitude'), lng: pick('lng', 'lon', 'long', 'longitude'), riders, dropoffs, notes,
+             houseNo: pick('houseNo', 'house', 'number'), street: pick('street', 'streetName'),
+             aaStopType: pick('aaStopType', 'stopKind'), parentRequired: s.parentRequired || s.parentDesignee,
+             stopDate: pick('stopDate', 'date'), postedSpeed: pick('postedSpeed', 'speedLimit') };
   }).map(sanitizeStop);
   const { kept, removed } = cleanNonStopRows(out);        // safety net: drop any leftover header/junk rows
   const has = k => !Array.isArray(res) && res && res[k];
@@ -3696,7 +4386,8 @@ function rowHtml(s, i){
   const v = x => esc(x == null ? '' : x);
   const opt = (val, label) => `<option value="${val}"${s.kind === val ? ' selected' : ''}>${label}</option>`;
   const x = JSON.stringify({ sn:s.snapped ? 1 : 0, ol:s.olat, og:s.olng, sl:s.lat, sg:s.lng, leg:s.leg, fm:s.fenceM || null,
-    steps:s.steps || null, sm:s.stagingMap || '', ph:s.placeholder ? 1 : 0 });
+    steps:s.steps || null, sm:s.stagingMap || '', ph:s.placeholder ? 1 : 0,
+    hn:s.houseNo || '', st:s.street || '', aa:s.aaStopType || '', sd:s.stopDate || '', ps:s.postedSpeed || null });
   const gopt = (val, label) => `<option value="${val}"${(s.stopGroup || 'single') === val ? ' selected' : ''}>${label}</option>`;
   return `<tr data-i="${i}" data-route="${v(s.routeId)}" data-stype="${v(s.stopType)}" data-x="${v(x)}">
     <td class="n">${i+1}</td>
@@ -3707,6 +4398,7 @@ function rowHtml(s, i){
     <td><input type="text" inputmode="numeric" data-f="expected" value="${s.expectedRiders ?? s.expected ?? ''}" title="Number of children printed on the sheet for this stop"></td>
     <td><select data-f="stopGroup">${gopt('single', 'Single')}${gopt('combined', 'Combined')}</select></td>
     <td><input type="checkbox" data-f="placeholder"${s.placeholder ? ' checked' : ''} title="Hide this placeholder waypoint from the driver list"></td>
+    <td><input type="checkbox" data-f="parentRequired"${s.parentRequired ? ' checked' : ''} title="PARENT / DESIGNEE REQUIRED"></td>
     <td><textarea data-f="riders" spellcheck="false" placeholder="pickup names, one per line">${v(s.riders.join('\n'))}</textarea></td>
     <td><textarea data-f="dropoffs" spellcheck="false" placeholder="drop-off names, one per line">${v(s.dropoffs.join('\n'))}</textarea></td>
     <td><textarea data-f="notes" spellcheck="false" placeholder="driveway: ...&#10;medical: ...">${v(noteLinesOf(s.notes))}</textarea></td>
@@ -3746,9 +4438,15 @@ function syncDraft(){
       lat:g('lat'), lng:g('lng'),
       routeId: tr.dataset.route, stopType: tr.dataset.stype, expected: g('expected'), expectedRiders: g('expected'),
       stopGroup: g('stopGroup'), placeholder: !!g('placeholder'), hidden: !!g('placeholder'), placeholderManual: true,
-      amEntrance: g('amEntrance'), pmEntrance: g('pmEntrance'), stagingBay: g('stagingBay')
+      amEntrance: g('amEntrance'), pmEntrance: g('pmEntrance'), stagingBay: g('stagingBay'),
+      parentRequired: !!g('parentRequired'), houseNo: x.hn, street: x.st, aaStopType: x.aa, stopDate: x.sd, postedSpeed: x.ps
     });
   });
+  draft.meta = sanitizeMeta(Object.assign({}, draft.meta || {}, {
+    assetNo: ($('assetNoIn') && $('assetNoIn').value.trim()) || (draft.meta && draft.meta.assetNo) || '',
+    powerStatus: powerStatusOf(), districtProfile,
+    startPoint: (draft.meta && draft.meta.startPoint) || '', endPoint: (draft.meta && draft.meta.endPoint) || ''
+  }));
 }
 $('cleanBtn').onclick = () => {
   syncDraft();
@@ -4130,6 +4828,9 @@ $('pickCancel').onclick = endPick;
 function openAdmin(){
   if (!draft) draft = JSON.parse(JSON.stringify(ROUTE));
   renderTable();
+  syncWantsUi();
+  if ($('assetNoIn')) $('assetNoIn').value = (draft.meta && (draft.meta.assetNo || draft.meta.bus)) || assetNoOf();
+  if ($('districtProfile')) $('districtProfile').value = districtProfile;
   $('adminOv').classList.add('show');
   applyMapHeading();
 }
@@ -4194,8 +4895,42 @@ $('savedList').addEventListener('click', ev => {
 /* =========================================================
    INIT
    ========================================================= */
-setGpsUi(); setVoiceUi(); setTimeAlertUi();
+setGpsUi(); setVoiceUi(); setTimeAlertUi(); syncWantsUi();
 if (!hasVoice) $('voiceBtn').disabled = true;
+if ($('wantsBtn')) $('wantsBtn').onclick = () => {
+  const box = $('wantsBox');
+  if (box) box.style.display = box.style.display === 'none' ? 'grid' : 'none';
+};
+['wantDwell','wantPath','wantSpeed','wantOffRoute','want2h','want2d'].forEach(id => {
+  const el = $(id); if (!el) return;
+  el.onchange = () => {
+    wants.dwell = !!$('wantDwell').checked;
+    wants.path = !!$('wantPath').checked;
+    wants.speed = !!$('wantSpeed').checked;
+    wants.offRoute = !!$('wantOffRoute').checked;
+    wants.alert2h = !!$('want2h').checked;
+    wants.alert2d = !!$('want2d').checked;
+    saveWants(); updateDriveChrome(); maybeStartWindowAlerts();
+    if (!wants.path){ pastPath = []; pastPathLine.setLatLngs([]); }
+  };
+});
+if ($('pathCadence')) $('pathCadence').onchange = () => { wants.cadence = +$('pathCadence').value || 5000; saveWants(); };
+if ($('powerBtn')) $('powerBtn').onclick = () => { powerOn = !powerOn; persistProfileMeta(); syncWantsUi(); renderAll(); };
+if ($('profileBtn')) $('profileBtn').onclick = () => {
+  districtProfile = PROFILES[(PROFILES.indexOf(districtProfile) + 1) % PROFILES.length];
+  try { localStorage.setItem(PROFILE_KEY, districtProfile); } catch(e){}
+  persistProfileMeta(); syncWantsUi();
+};
+if ($('districtProfile')) $('districtProfile').onchange = () => {
+  districtProfile = PROFILES.includes($('districtProfile').value) ? $('districtProfile').value : 'PDF';
+  try { localStorage.setItem(PROFILE_KEY, districtProfile); } catch(e){}
+  persistProfileMeta(); syncWantsUi();
+};
+if ($('profileImpBtn')) $('profileImpBtn').onclick = () => profileStub('import');
+if ($('profileExpBtn')) $('profileExpBtn').onclick = () => profileStub('export');
+if ($('assetNoIn')) $('assetNoIn').onchange = () => persistProfileMeta();
+if ($('homeBtn')) $('homeBtn').onclick = returnHome;
+if ($('pmBtn')) $('pmBtn').onclick = switchToPmRun;
 loadStore();
 {
   const act = store.routes.find(e => e.id === store.activeId);
@@ -4210,7 +4945,8 @@ renderRouteBar(); renderSavedList();
 updateRouteBadge();
 syncEnvUi(); updateHeadUi();
 renderAll();
-setTimeout(() => { map.invalidateSize(); applyMapHeading(); fit(true); }, 150);
+setTimeout(() => { map.invalidateSize(); applyMapHeading(); fit(true); updateDriveChrome(); }, 150);
+setInterval(() => { if (driveMode) updateWantHuds(); }, 500);
 })();
 </script>
 </body>
