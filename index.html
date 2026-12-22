@@ -128,6 +128,13 @@
   .powerTag.off{background:#3f1d1d;color:#fecaca}
   #wantsBox{display:grid;gap:6px;margin:8px 0 0}
   #wantsBox label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
+  #assetPick{display:flex;gap:8px;margin:0 0 8px;align-items:center}
+  #assetPick input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#10151d;color:#fff;padding:8px 10px;font-weight:800}
+  #assetFlexBtn{flex:0 0 auto;min-height:44px;padding:6px 10px;border-radius:12px;background:#232b35;font-weight:900;font-size:12px}
+  #toolsBtn{width:100%}
+  #toolsDrawer{display:none;margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+  #toolsDrawer.open{display:block}
+  #revBtn{display:none !important}
   #speedHud{display:none;position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom, 0px));z-index:1340;
     background:rgba(11,13,16,.88);border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:900}
   body.drive #speedHud.show{display:block}
@@ -376,7 +383,6 @@
     <div class="maptools">
       <div class="mt" id="gpsPill">GPS OFF</div>
       <button class="mt" id="lineBtn" title="Show or hide the route line">LINE ON</button>
-      <button class="mt" id="mapThemeBtn" title="Switch map basemap between daylight and charcoal">MAP: LIGHT</button>
       <button class="mt" id="headingBtn" title="Map is locked North-Up. The bus marker and compass show direction of travel.">NORTH UP</button>
       <button class="mt" id="recenter" title="Re-center">&#9678;</button>
     </div>
@@ -384,6 +390,11 @@
     <div id="panel">
       <div id="card"></div>
       <div id="dock">
+        <div id="assetPick">
+          <input id="assetIdIn" list="assetList" placeholder="Asset ID (e.g. A 1748)" aria-label="Fleet asset ID">
+          <datalist id="assetList"><option value="A 1748"></option></datalist>
+          <button type="button" id="assetFlexBtn" title="Run this session without a assigned bus">UNASSIGNED / FLEX</button>
+        </div>
         <div class="row">
           <button class="btn big" id="driveBtn" style="background:var(--green);color:#000">&#128652; START DRIVING &middot; FULL-SCREEN MAP</button>
         </div>
@@ -395,7 +406,12 @@
         <div class="row">
           <button class="btn" id="gpsBtn">GPS OFF</button>
           <button class="btn" id="voiceBtn" title="Turn-by-turn voice guidance">VOICE OFF</button>
+          <button class="btn" id="toolsBtn" title="Open secondary and admin tools">TOOLS</button>
+        </div>
+        <div id="toolsDrawer">
+        <div class="row">
           <button class="btn" id="pinBtn">&#128274; NAMES</button>
+          <button class="btn" id="mapThemeBtn" title="Switch map basemap between daylight and charcoal">MAP: LIGHT</button>
         </div>
         <div class="row">
           <button class="btn wide" id="simBtn">&#9654; SIMULATE DRIVE</button>
@@ -416,7 +432,7 @@
           <button class="btn" id="timeAlertBtn" title="Early/late start and school arrival alerts">TIME ALERTS ON</button>
         </div>
         <div class="row">
-          <button class="btn" id="powerBtn" title="Sandbox mock ignition / power status">POWER: ON · SANDBOX</button>
+          <button class="btn" id="powerBtn" title="Fleet session power status">POWER: ON</button>
           <button class="btn" id="profileBtn" title="District routing profile">PROFILE: PDF</button>
           <button class="btn" id="wantsBtn" title="Show or hide optional driver layers">WANTS</button>
         </div>
@@ -436,6 +452,7 @@
           <button class="btn" id="boardBtn">BOARD +1</button>
           <button class="btn" id="exitBtn">EXIT -1</button>
           <button class="btn" id="scanBtn">SCAN</button>
+        </div>
         </div>
         <div id="checkBusDock" class="banner turnaround" style="display:none;margin:8px 0 0"><span class="tag">CHECK BUS</span><span class="txt" id="checkBusDockTxt"></span></div>
         <div id="timeAlert" class="banner turnaround" style="margin:8px 0 0"><span class="tag">TIME</span><span class="txt" id="timeAlertTxt"></span><button type="button" class="dismiss" id="timeAlertDismiss">DISMISS</button></div>
@@ -464,14 +481,16 @@
     </div>
   </div>
   <div class="hudbtns">
-    <button id="hudVoiceEdit" title="Push-to-talk sandbox stop edit">VOICE EDIT</button>
-    <button id="hudModeLeg" title="Frame the active leg">MODE/LEG</button>
-    <button id="hudControls" title="Reopen the full control panel">CONTROLS</button>
+    <button id="hudUndo" title="Go back one stop">&#9664; BACK</button>
+    <button id="hudSkip" title="Skip this stop">SKIP</button>
     <button id="hudNext" title="Mark served and go to the next stop">SERVED &#9654;</button>
+    <button id="hudVoice" title="Turn-by-turn voice guidance">VOICE OFF</button>
+    <button id="hudTools" title="Open secondary and admin tools">TOOLS</button>
     <button id="hudExit" title="Show the normal screen">&#10005; MENU</button>
   </div>
-  <button id="hudUndo" hidden>UNDO</button>
-  <button id="hudSkip" hidden>SKIP</button>
+  <button id="hudVoiceEdit" hidden>VOICE EDIT</button>
+  <button id="hudModeLeg" hidden>MODE/LEG</button>
+  <button id="hudControls" hidden>CONTROLS</button>
   <button id="hudRestartRun" hidden>RUN</button>
   <button id="hudMoveStop" hidden>PIN</button>
 </div>
@@ -526,7 +545,7 @@
       </div>
       <div class="arow" style="margin-top:8px">
         <input type="text" id="assetNoIn" placeholder="Asset # (e.g. A 1748)" style="flex:1;min-width:140px">
-        <span class="hint" style="margin:0">Power status is sandbox/mock only.</span>
+        <span class="hint" style="margin:0">Fleet session asset. Choose a bus or Unassigned / Flex.</span>
       </div>
       <div class="status" id="sStatus"></div>
     </div>
@@ -564,7 +583,7 @@
       <div class="arow">
         <button class="btn" style="flex:0 0 auto;padding:6px 18px" id="addStopBtn">+ ADD STOP</button>
         <button class="btn" style="flex:0 0 auto;padding:6px 18px" id="cleanBtn" title="Remove rows that are page headers, summaries, directions, or student rows instead of real stops">&#129529; DELETE HEADER / NON-STOP ROWS</button>
-        <button class="btn" style="flex:0 0 auto;padding:6px 18px" id="revBtn" title="Make a PM version: reverse the stop order, swap pickups and drop-offs, add - PM to the name. Nothing is saved until you press SAVE.">&#8645; REVERSE FOR PM</button>      </div>
+        <button class="btn" style="display:none" id="revBtn" hidden title="PM sheets are used exactly as written">REVERSE FOR PM</button>      </div>
       <div class="arow" style="margin-top:8px">
         <button class="btn next" style="flex:0 0 auto;padding:8px 18px" id="geoBtn" title="Fill in lat/lng for every stop that has none">&#128205; FIND COORDINATES FOR STOPS</button>
         <select id="geoScope" style="flex:1 1 220px;min-width:0;background:#10151d;color:#e8edf5;border:1px solid #2c3645;border-radius:8px;padding:8px;font-size:13px"></select>
@@ -585,7 +604,7 @@
     <button class="btn next" id="saveRouteBtn">SAVE &amp; USE ROUTE</button>
   </div>
 </div>
-<div id="driveTop"><div id="driveStop">No route</div><div id="driveEta"></div><span class="sandboxPill">SANDBOX</span></div>
+<div id="driveTop"><div id="driveStop">No route</div><div id="driveEta"></div><span class="sandboxPill" id="driveAsset">UNASSIGNED / FLEX</span></div>
 <div id="driveProg" aria-hidden="true"><i id="driveProgBar"></i></div>
 <div id="parentBanner" role="alert"><span class="tag">PARENT / DESIGNEE REQUIRED</span><span class="txt" id="parentTxt"></span></div>
 <div id="speedHud">SPD -- · POSTED --</div>
@@ -2113,9 +2132,25 @@ function streetFromTitle(t){
     .replace(/^\d+[A-Za-z]?(?:\s*\/\s*\d+[A-Za-z]?)*\s+/, '')
     .trim();
 }
+const ASSET_KEY = 'rn_asset_v1';
+const FLEX_ASSET = 'Unassigned / Flex';
 function assetNoOf(){
-  const m = ROUTE && ROUTE.meta || {};
-  return String(m.assetNo || m.bus || '').trim() || 'A 1748';
+  try {
+    const saved = String(localStorage.getItem(ASSET_KEY) || '').trim();
+    if (saved) return saved;
+  } catch(e){}
+  return FLEX_ASSET;
+}
+function setAssetId(v){
+  const id = String(v || '').trim() || FLEX_ASSET;
+  try { localStorage.setItem(ASSET_KEY, id); } catch(e){}
+  syncAssetUi();
+}
+function syncAssetUi(){
+  const id = assetNoOf();
+  if ($('assetIdIn') && document.activeElement !== $('assetIdIn')) $('assetIdIn').value = id === FLEX_ASSET ? '' : id;
+  if ($('driveAsset')) $('driveAsset').textContent = id === FLEX_ASSET ? 'UNASSIGNED / FLEX' : id;
+  if ($('assetNoIn') && document.activeElement !== $('assetNoIn')) $('assetNoIn').value = id === FLEX_ASSET ? '' : id;
 }
 function powerStatusOf(){ return powerOn ? 'ON' : 'OFF'; }
 function startPointOf(){
@@ -2153,10 +2188,10 @@ function aaBitsHtml(s){
   const loc = [house, street].filter(Boolean).join(' ') || s.title;
   const pwr = powerStatusOf();
   return `<div class="schoolBits">
-    <div class="sb"><span>ASSET # · SANDBOX</span>${esc(assetNoOf())}</div>
+    <div class="sb"><span>FLEET ASSET</span>${esc(assetNoOf())}</div>
     <div class="sb"><span>LOCATION</span>${esc(loc)}${s.town ? ' · ' + esc(s.town) : ''}</div>
     <div class="sb"><span>STOP TYPE</span>${esc(aaStopTypeOf(s))}</div>
-    <div class="sb"><span>POWER · SANDBOX / MOCK</span><span class="powerTag ${pwr === 'ON' ? 'on' : 'off'}">${pwr}</span></div>
+    <div class="sb"><span>POWER</span><span class="powerTag ${pwr === 'ON' ? 'on' : 'off'}">${pwr}</span></div>
     <div class="sb"><span>START → END</span>${esc(startPointOf() || '—')} → ${esc(endPointOf() || '—')}</div>
     <div class="sb"><span>STOP DATE / TIME</span>${esc(stopWhen(s))}</div>
   </div>`;
@@ -2166,15 +2201,15 @@ function syncWantsUi(){
   const mapIds = { wantDwell:'dwell', wantPath:'path', wantSpeed:'speed', wantOffRoute:'offRoute', want2h:'alert2h', want2d:'alert2d' };
   Object.keys(mapIds).forEach(id => { const el = $(id); if (el) el.checked = !!wants[mapIds[id]]; });
   if ($('pathCadence')) $('pathCadence').value = String(wants.cadence || 5000);
-  if ($('powerBtn')) $('powerBtn').textContent = 'POWER: ' + powerStatusOf() + ' · SANDBOX';
+  if ($('powerBtn')) $('powerBtn').textContent = 'POWER: ' + powerStatusOf();
   if ($('profileBtn')) $('profileBtn').textContent = 'PROFILE: ' + districtProfile;
   if ($('districtProfile')) $('districtProfile').value = districtProfile;
-  if ($('assetNoIn') && ROUTE && ROUTE.meta) $('assetNoIn').value = assetNoOf();
+  syncAssetUi();
 }
 function persistProfileMeta(){
   if (!ROUTE) return;
   ROUTE.meta = sanitizeMeta(Object.assign({}, ROUTE.meta || {}, {
-    assetNo: ($('assetNoIn') && $('assetNoIn').value.trim()) || assetNoOf(),
+    assetNo: assetNoOf() === FLEX_ASSET ? '' : assetNoOf(),
     powerStatus: powerStatusOf(),
     districtProfile,
     startPoint: startPointOf(),
@@ -2452,8 +2487,9 @@ function forceLineOn(){
 function setDrive(on){
   driveMode = on;
   document.body.classList.toggle('drive', on);
-  if (!on) document.body.classList.remove('controls-open');
-  if (on) forceLineOn();
+  document.body.classList.remove('controls-open');
+  setToolsOpen(false);
+  if (on){ forceLineOn(); resetNavProgress(); }
   lockNet(on);
   if (on){
     try { const el = document.documentElement;
@@ -2490,11 +2526,28 @@ if ($('hudUndo')) $('hudUndo').onclick = () => goBack();
 if ($('hudRestartRun')) $('hudRestartRun').onclick = () => restartRun();
 if ($('hudVoiceEdit')) $('hudVoiceEdit').onclick = startVoiceEdit;
 if ($('hudModeLeg')) $('hudModeLeg').onclick = () => { fitActiveLeg(); toast('Active leg framed'); };
-if ($('hudControls')) $('hudControls').onclick = () => {
-  document.body.classList.toggle('controls-open');
-  bumpMapSize();
-  setTimeout(() => { bumpMapSize(); fit(true); }, 80);
-};
+function setToolsOpen(on){
+  const drawer = $('toolsDrawer');
+  if (drawer) drawer.classList.toggle('open', !!on);
+  if ($('toolsBtn')) $('toolsBtn').textContent = on ? 'TOOLS · OPEN' : 'TOOLS';
+  if ($('hudTools')) $('hudTools').textContent = on ? 'TOOLS · OPEN' : 'TOOLS';
+  if (driveMode){
+    document.body.classList.toggle('controls-open', !!on);
+    bumpMapSize();
+    setTimeout(() => { bumpMapSize(); if (follow) fit(true); }, 80);
+  }
+}
+function toggleTools(){ setToolsOpen(!($('toolsDrawer') && $('toolsDrawer').classList.contains('open'))); }
+if ($('toolsBtn')) $('toolsBtn').onclick = toggleTools;
+if ($('hudTools')) $('hudTools').onclick = toggleTools;
+if ($('hudControls')) $('hudControls').onclick = toggleTools;
+if ($('hudVoice')) $('hudVoice').onclick = () => { if ($('voiceBtn')) $('voiceBtn').click(); };
+if ($('assetIdIn')){
+  $('assetIdIn').onchange = () => setAssetId($('assetIdIn').value);
+  $('assetIdIn').oninput = () => { if ($('assetIdIn').value.trim()) setAssetId($('assetIdIn').value); };
+}
+if ($('assetFlexBtn')) $('assetFlexBtn').onclick = () => setAssetId(FLEX_ASSET);
+syncAssetUi();
 
 /* =========================================================
    STOP STATUS + LOCAL ACTIVITY LOG
@@ -2685,7 +2738,7 @@ function go(i, opts){
   const switched = idx !== prev && prevRun && newRun && prevRun !== newRun;
   if (switched) resetTrackState();
   else { inside = 0; approachedIdx = -1; lastDist = null; arrivedIdx = -1; dwell = null; pass = null; busAck = false; }
-  if (idx !== prev){ lastSpokenStopKey = ''; cancelNavVoice(); }
+  if (idx !== prev){ lastSpokenStopKey = ''; cancelNavVoice(); resetNavProgress(); }
   revealUntil = 0;                       // names always re-mask on a stop change
   if (!gpsWanted && !sim) snapPosToRoute();
   if (pos && idx < stops.length && hasPt(stops[idx])) lastDist = haversine(pos, stops[idx]);
@@ -2893,7 +2946,7 @@ function startGps(){
     toast('GPS needs a secure page. Open this app from http://localhost or an https address, not a file or a plain http network address.');
     return;
   }
-  gpsWanted = true; gpsUserOff = false; forceLineOn();
+  gpsWanted = true; gpsUserOff = false; forceLineOn(); resetNavProgress();
   if (gpsWatch != null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
   gpsState = 'searching';
   if (stops.length && !stops.some(hasPt)) toast('GPS is on, but no stop has map coordinates yet, so it cannot auto-advance. Use SERVED / SKIP, or add lat/lng to the stops.');
@@ -3029,6 +3082,7 @@ async function ensureNavLegs(){
 async function startSim(){
   if (idx >= stops.length) return;
   forceLineOn();
+  resetNavProgress();
   await ensureNavLegs();
   const t = stops[idx];
   let from = null;
@@ -3294,10 +3348,16 @@ function checkSchoolTimeAlert(i){
     : `Running ${mins} minute${mins === 1 ? '' : 's'} late for school`);
 }
 function setVoiceUi(){
+  const label = voiceOn ? 'VOICE ON' : 'VOICE OFF';
   const b = $('voiceBtn');
-  if (!b) return;
-  b.textContent = voiceOn ? 'VOICE ON' : 'VOICE OFF';
-  b.classList.toggle('on', voiceOn);
+  if (b){
+    b.textContent = label;
+    b.classList.toggle('on', voiceOn);
+  }
+  if ($('hudVoice')){
+    $('hudVoice').textContent = label;
+    $('hudVoice').classList.toggle('on', voiceOn);
+  }
 }
 function setTimeAlertUi(){
   const b = $('timeAlertBtn');
@@ -3722,6 +3782,10 @@ function navSteps(){
   });
 }
 let remainHoldKey = '', remainHoldVal = null;
+function resetNavProgress(){
+  remainHoldKey = ''; remainHoldVal = null;
+  pathAlong = { key:'', m:0 };
+}
 function holdRemain(key, remain){
   if (key !== remainHoldKey){ remainHoldKey = key; remainHoldVal = remain; return remain; }
   if (remain == null) return remainHoldVal;
@@ -4562,7 +4626,9 @@ $('unsnapBtn').onclick = () => {
 };
 
 /* ---- reverse for PM ---- */
-$('revBtn').onclick = () => {
+if ($('revBtn')) $('revBtn').onclick = () => {
+  vStatus('PM runs follow the stop sequence written on the route sheet. Import or save the PM sheet as written.', 'ok');
+  return;
   syncDraft();
   const L = draft.stops;
   if (!L.length){ vStatus('Add or import stops first.', 'err'); return; }
@@ -4829,7 +4895,7 @@ function openAdmin(){
   if (!draft) draft = JSON.parse(JSON.stringify(ROUTE));
   renderTable();
   syncWantsUi();
-  if ($('assetNoIn')) $('assetNoIn').value = (draft.meta && (draft.meta.assetNo || draft.meta.bus)) || assetNoOf();
+  if ($('assetNoIn')) $('assetNoIn').value = assetNoOf() === FLEX_ASSET ? '' : assetNoOf();
   if ($('districtProfile')) $('districtProfile').value = districtProfile;
   $('adminOv').classList.add('show');
   applyMapHeading();
@@ -4928,7 +4994,7 @@ if ($('districtProfile')) $('districtProfile').onchange = () => {
 };
 if ($('profileImpBtn')) $('profileImpBtn').onclick = () => profileStub('import');
 if ($('profileExpBtn')) $('profileExpBtn').onclick = () => profileStub('export');
-if ($('assetNoIn')) $('assetNoIn').onchange = () => persistProfileMeta();
+if ($('assetNoIn')) $('assetNoIn').onchange = () => { setAssetId($('assetNoIn').value); persistProfileMeta(); };
 if ($('homeBtn')) $('homeBtn').onclick = returnHome;
 if ($('pmBtn')) $('pmBtn').onclick = switchToPmRun;
 loadStore();
