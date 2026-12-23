@@ -531,8 +531,8 @@
   .pin.dep.served{background:#059669;border-color:#A7F3D0}
   .pin.dep.skipped{background:#DC2626;color:#fff;border-color:#FECACA}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(212,160,23,.45)}100%{box-shadow:0 0 0 14px rgba(212,160,23,0)}}
-  .drv{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:20px solid #38BDF8;
-    filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px rgba(56,189,248,.45));transform-origin:50% 70%}
+  .drv{width:18px;height:28px;transform-origin:50% 50%;filter:drop-shadow(0 1px 2px rgba(15,23,42,.55))}
+  .drv svg{display:block;width:18px;height:28px}
   .leaflet-container{background:#E8EEF4;font-family:inherit}
   body.map-dark .leaflet-container{background:#0F172A}
   body.map-fallback .leaflet-container{background:#E8EEF4}
@@ -1567,8 +1567,14 @@ const PIN_KEY    = 'rn_name_pin_v1';
 let namePin = '';
 try { namePin = localStorage.getItem(PIN_KEY) || ''; } catch(e){}
 let pinSetup = false;
-const SIM_SPEED  = 13.4;     // m/s, about 30 mph, paced to real road distance
-const SIM_DWELL_MS = 2600;   // minimum pause at each stop during sim
+const SIM_SPEED  = 13.4;     // m/s floor before route pacing
+const SIM_DWELL_MS = 120;    // brief pause at each stop during sim
+const SIM_ROUTE_MS = 42000;  // target wall time for a full simulated route
+let simSpeed = SIM_SPEED;
+let simDwellMs = SIM_DWELL_MS;
+let simNoGeoMs = 120;
+let simClock0 = 0;
+let simLastTick = 0;
 const LS_KEY     = 'rn_stop_idx_v1';
 
 const LABELS = { turnaround:'TURNAROUND', driveway:'DRIVEWAY', medical:'MEDICAL', student:'STUDENT', info:'NOTE' };
@@ -2212,13 +2218,18 @@ function applyMapTheme(){
     if (lab) lab.textContent = 'Map Theme · ' + (mapTheme === 'dark' ? 'Dark' : 'Light');
     else btn.textContent = 'MAP: ' + (mapTheme === 'dark' ? 'DARK' : 'LIGHT');
   }
-  // Road line contrast: slate on light tiles, cyan on dark.
-  lineAll.setStyle({ color: mapTheme === 'dark' ? '#4b5563' : '#64748b' });
-  lineAll.setStyle({ weight: driveMode ? 5 : 4 });
-  lineLeft.setStyle({ color: mapTheme === 'dark' ? '#38bdf8' : '#0284c7', weight: driveMode ? 7 : 5, opacity: 0.95 });
+  hideRouteLines();
 }
-const lineAll  = L.polyline([], { color:'#64748b', weight:4, dashArray:'6 8' }).addTo(map);
-const lineLeft = L.polyline([], { color:'#0284c7', weight:5, opacity:.9 }).addTo(map);
+const lineAll  = L.polyline([], { stroke:false, fill:false, opacity:0 });
+const lineLeft = L.polyline([], { stroke:false, fill:false, opacity:0 });
+function hideRouteLines(){
+  if (typeof lineAll === 'undefined' || typeof lineLeft === 'undefined') return;
+  [lineAll, lineLeft].forEach(l => {
+    if (!l) return;
+    l.setLatLngs([]);
+    if (map.hasLayer(l)) map.removeLayer(l);
+  });
+}
 const pastPathLine = L.polyline([], { color:'#fbbf24', weight:3, opacity:.85 }).addTo(map);
 applyMapTheme();
 $('mapThemeBtn').onclick = () => {
@@ -2230,7 +2241,7 @@ $('mapThemeBtn').onclick = () => {
 const fence    = L.circle([0, 0], { radius:GEOFENCE_M, color:'#fbbf24', weight:2, fillColor:'#fbbf24', fillOpacity:.14, opacity:0 }).addTo(map);
 let markers    = [];
 const drvMark  = L.marker([0, 0], {
-  icon:L.divIcon({ className:'', html:'<div class="drv"></div>', iconSize:[18,22], iconAnchor:[9,16] }),
+  icon:L.divIcon({ className:'', html:'<div class="drv"><svg viewBox="0 0 18 28" aria-hidden="true"><rect x="2" y="1.2" width="14" height="25.6" rx="3.2" fill="#FACC15" stroke="#111827" stroke-width="1.3"/><rect x="3.6" y="3" width="10.8" height="4.6" rx="1.1" fill="#1E293B"/><path d="M3.8 10.2h10.4M3.8 14.2h10.4M3.8 18.2h10.4" stroke="#111827" stroke-width="1.1"/><rect x="3.4" y="22.4" width="11.2" height="1.8" rx=".6" fill="#111827"/></svg></div>', iconSize:[18,28], iconAnchor:[9,14] }),
   zIndexOffset:3000, interactive:false
 });
 function bearingDeg(a, b){
@@ -2396,7 +2407,7 @@ function applyMapHeading(){
   if (drvMark && drvMark._icon){
     const d = drvMark._icon.querySelector('.drv');
     if (d){
-      if (useCourse) d.style.transform = 'rotate(0deg)';
+      if (useCourse) d.style.transform = 'rotate(' + (h != null ? h : 0) + 'deg)';
       else d.style.transform = (arrow != null) ? `rotate(${arrow}deg)` : '';
     }
   }
@@ -2576,7 +2587,7 @@ function buildMapLayers(){
   markers = stops.map((s, i) => (hasPt(s) && onActiveRun(i) && !isPlaceholder(s))
     ? L.marker([s.lat, s.lng], { icon:pinIcon(i) }).addTo(map).on('click', () => map.setView([s.lat, s.lng], 17))
     : null);
-  lineAll.setLatLngs(linePts(0));
+  hideRouteLines();
 }
 function refreshMap(){
   applyMapHeading();
@@ -2586,7 +2597,7 @@ function refreshMap(){
     m.setIcon(pinIcon(i));
     m.setZIndexOffset(i === idx ? 1000 : 0);
   });
-  lineLeft.setLatLngs(linePts(Math.min(idx, Math.max(0, stops.length - 1))));
+  hideRouteLines();
   if (idx < stops.length && hasPt(stops[idx])){ fence.setLatLng([stops[idx].lat, stops[idx].lng]); fence.setRadius(fenceM(stops[idx])); fence.setStyle({ opacity:1, fillOpacity:.14 }); }
   else fence.setStyle({ opacity:0, fillOpacity:0 });
 }
@@ -2595,8 +2606,8 @@ const LINE_KEY = 'rn_line_v1';
 let lineOn = true;   // keep road line visible while testing snaps / LOT pins
 try { localStorage.setItem(LINE_KEY, '1'); } catch(e){}
 function applyLine(){
-  lineOn = true;
-  [lineAll, lineLeft].forEach(l => { if (lineOn){ if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); });
+  lineOn = false;
+  hideRouteLines();
 }
 applyLine();
 function fitPad(){
@@ -3953,9 +3964,56 @@ function pathForSimTarget(targetIdx){
 function ensureSimPath(targetIdx){
   const key = targetIdx + ':' + (stops[targetIdx] && stops[targetIdx].lat) + ',' + (stops[targetIdx] && stops[targetIdx].lng);
   if (simPath && simPathKey === key) return;
-  simPath = pathForSimTarget(targetIdx);
+  simPath = pathForSimTarget(targetIdx).slice();
+  const t = stops[targetIdx];
+  if (simPath.length && hasPt(t)){
+    const end = simPath[simPath.length - 1];
+    if (haversine(end, t) > 1) simPath.push({ lat:t.lat, lng:t.lng });
+  }
+  if (sim && simPath.length && haversine(sim, simPath[0]) > 1 && nearestPathIndex(simPath, sim) === 0){
+    simPath.unshift({ lat:sim.lat, lng:sim.lng });
+  }
   simPathKey = key;
   simPathI = nearestPathIndex(simPath, sim);
+}
+function simLegLeftM(){
+  if (!sim || !simPath || simPathI >= simPath.length - 1) return 0;
+  let n = haversine(sim, simPath[simPathI + 1]);
+  for (let i = simPathI + 1; i < simPath.length - 1; i++) n += haversine(simPath[i], simPath[i + 1]);
+  return n;
+}
+function simRemainingM(){
+  const ids = activeRunIndexes().filter(i => i >= idx);
+  let meters = 0;
+  let from = sim;
+  ids.forEach((i, n) => {
+    if (!hasPt(stops[i])) return;
+    if (n === 0 && simPath && simPathKey && simPathKey.indexOf(i + ':') === 0){
+      meters += simLegLeftM();
+      from = stops[i];
+      return;
+    }
+    const prev = prevActiveIndex(i);
+    let leg = 0;
+    if (prev >= 0){
+      const g = pathPtsForLeg(prev);
+      if (g.length >= 2) leg = pathLenM(g);
+    }
+    if (!leg && from) leg = haversine(from, stops[i]);
+    meters += leg;
+    from = stops[i];
+  });
+  return meters;
+}
+function paceSim(){
+  const ids = activeRunIndexes().filter(i => i >= idx);
+  const stopCount = Math.max(1, ids.length);
+  const elapsed = simClock0 ? Date.now() - simClock0 : 0;
+  const budget = Math.max(1500, SIM_ROUTE_MS - elapsed);
+  simDwellMs = Math.max(60, Math.min(120, (budget * 0.15) / stopCount));
+  simNoGeoMs = simDwellMs;
+  const travelMs = Math.max(800, budget - simDwellMs * stopCount);
+  simSpeed = Math.max(SIM_SPEED, simRemainingM() / (travelMs / 1000));
 }
 function advanceAlongPath(stepM){
   if (!simPath || !simPath.length) return;
@@ -4073,7 +4131,10 @@ async function startSim(){
   simPhase = 'drive';
   inside = 0; arrivedIdx = -1; dwell = null; pass = null;
   if (hasPt(t) && sim.lat){ pos = { lat:sim.lat, lng:sim.lng, acc:5 }; lastDist = haversine(pos, t); }
-  if (!stops.some(hasPt)) toast('Simulating without map coordinates: stepping through every stop, about 3 seconds each.');
+  simClock0 = Date.now();
+  simLastTick = simClock0;
+  paceSim();
+  if (!stops.some(hasPt)) toast('Simulating without map coordinates: stepping through every stop.');
   else if (!routeHasRoadLegs(stops)) toast('No road line cached yet — sim will use straight segments. Snap pins to road while online for road-following.');
   if ($('simBtn').querySelector('.setLab')) $('simBtn').querySelector('.setLab').textContent = 'Stop Simulation';
   else $('simBtn').innerHTML = '&#9632; STOP SIMULATION';
@@ -4083,15 +4144,19 @@ async function startSim(){
   if (!voiceOn && hasVoice){ voiceOn = true; setVoiceUi(); }
   setDrive(true);
   announceDepartCue();
-  if (hasPt(t) || sim) onPosition(sim.lat, sim.lng, 5, 'sim', SIM_SPEED);
+  if (hasPt(t) || sim) onPosition(sim.lat, sim.lng, 5, 'sim', simSpeed);
   simTimer = setInterval(simTick, 100);
   checkDepartTimeAlert();
 }
 function simTick(){
   if (idx >= stops.length) return;
+  const now = Date.now();
+  const dt = Math.max(16, Math.min(1000, now - (simLastTick || now - 100)));
+  simLastTick = now;
+  paceSim();
   if (!hasPt(stops[idx])){                                             // no coordinates: treat as served after a short pause
-    simWait += 100;
-    if (simWait >= SIM_NOGEO_MS){ simWait = 0; simAdvanceServed(); }
+    simWait += dt;
+    if (simWait >= simNoGeoMs){ simWait = 0; simAdvanceServed(); }
     return;
   }
   simWait = 0;
@@ -4099,10 +4164,10 @@ function simTick(){
 
   // Monotonic sim: drive → fixed dwell → idx+1. Speech never blocks or advances the tick.
   if (simPhase === 'dwell'){
-    simDwell += 100;
+    simDwell += dt;
     onPosition(sim.lat, sim.lng, 5, 'sim', 0);
-    if (simDwell < SIM_DWELL_MS) return;
-    if (speechBusy()) return;
+    if (simDwell < simDwellMs) return;
+    if (speechBusy() && simDwell < simDwellMs + 40) return;
     simAdvanceServed();
     onPosition(sim.lat, sim.lng, 5, 'sim', 0);
     return;
@@ -4110,17 +4175,27 @@ function simTick(){
 
   // Drive toward current idx along the saved road leg (or straight fallback).
   ensureSimPath(idx);
-  const fm = fenceM(stops[idx]);
-  const atStop = haversine(sim, stops[idx]) <= Math.max(8, fm * 0.55);
-  const shortLeg = pathLenM(simPath) < 12;
-  if (atStop || shortLeg){
+  const left = simLegLeftM();
+  const atStop = haversine(sim, stops[idx]) <= 2.5 || left <= 2.5;
+  if (atStop){
     hopSimToStop(idx);
     simEnterDwell();
     onPosition(sim.lat, sim.lng, 5, 'sim', 0);
     return;
   }
-  advanceAlongPath(SIM_SPEED * 0.1);
-  onPosition(sim.lat, sim.lng, 5, 'sim', SIM_SPEED);
+  // Interpolate along this leg only, so a faster sim still arrives at each stop in order.
+  const paced = simSpeed * (dt / 1000);
+  const behind = simClock0 && (now - simClock0) > SIM_ROUTE_MS * 0.7;
+  const share = behind ? left : Math.max(6, left / 2);
+  const step = Math.min(paced, share, left);
+  advanceAlongPath(step);
+  if (simLegLeftM() <= 2.5 || haversine(sim, stops[idx]) <= 2.5){
+    hopSimToStop(idx);
+    simEnterDwell();
+    onPosition(sim.lat, sim.lng, 5, 'sim', 0);
+    return;
+  }
+  onPosition(sim.lat, sim.lng, 5, 'sim', simSpeed);
 }
 function stopSim(){
   simEpoch++;
