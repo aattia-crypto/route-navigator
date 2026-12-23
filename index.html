@@ -132,14 +132,15 @@
   #parentBanner .tag{background:#F97316;color:#0F172A;padding:4px 8px;border-radius:8px;font-size:11px}
   body.drive #parentBanner.show{top:calc(var(--header-h) + 10px + var(--safe-t))}
   body.drive.nav-on #parentBanner.show, body.drive #turnBanner.show ~ #parentBanner.show{top:calc(var(--header-h) + 84px + var(--safe-t))}
-  #compass{display:none;position:absolute;right:calc(14px + var(--safe-r));bottom:calc(16px + var(--safe-b));z-index:620;width:72px;padding:8px 6px 7px;
+  :root{--park-bar-clear:calc(84px + var(--safe-b))}
+  #compass{display:none;position:fixed;right:calc(14px + var(--safe-r));bottom:calc(var(--park-bar-clear) + 14px);z-index:1342;width:72px;padding:8px 6px 7px;
     background:rgba(15,23,42,.9);border:1px solid var(--line);border-radius:16px;text-align:center;box-shadow:var(--shadow)}
   #compass.show{display:block}
   #compassNeedle{width:0;height:0;margin:0 auto 4px;border-left:7px solid transparent;border-right:7px solid transparent;
     border-bottom:18px solid #F87171;transform-origin:50% 70%;transition:transform .18s linear}
   #compassCard{display:block;font-size:14px;font-weight:650;letter-spacing:.04em}
   #compassDeg{display:block;font-size:11px;font-weight:600;color:var(--mut)}
-  body.drive #compass{position:fixed;right:calc(14px + var(--safe-r));bottom:calc(18px + var(--safe-b));z-index:1342}
+  body.drive #compass{position:fixed;right:calc(14px + var(--safe-r));bottom:calc(var(--park-bar-clear) + 14px);z-index:1342}
   body.drive #dwellHud{right:calc(98px + var(--safe-r))}
   #runComplete{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1500;
     width:min(420px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;text-align:center;box-shadow:var(--shadow)}
@@ -298,7 +299,7 @@
     .leaflet-top{top:calc(var(--header-h) + 8px + var(--safe-t))}
     .leaflet-left{left:calc(336px + var(--safe-l))}
     body.drawer-closed .leaflet-left{left:calc(12px + var(--safe-l))}
-    #compass{bottom:calc(18px + var(--safe-b))}
+    #compass{bottom:calc(var(--park-bar-clear) + 14px)}
   }
   @media (min-width:768px) and (max-width:1023px){
     #panel{left:0;top:calc(var(--header-h) + var(--safe-t));bottom:0;width:min(320px,78vw);border-radius:0 18px 18px 0}
@@ -323,7 +324,7 @@
     .leaflet-left{left:calc(10px + var(--safe-l))}
     body:not(.drawer-closed) .leaflet-left{left:calc(min(300px,86vw) + 8px + var(--safe-l))}
     .leaflet-bottom{bottom:calc(72px + var(--safe-b))}
-    #compass{bottom:calc(72px + var(--safe-b));right:calc(12px + var(--safe-r))}
+    #compass{bottom:calc(var(--park-bar-clear) + 28px);right:calc(12px + var(--safe-r))}
     #dispatchBanner,#parentBanner{right:calc(96px + var(--safe-r))}
     #turnBanner{width:min(200px,calc(100vw - 168px));max-width:200px}
     body:not(.drawer-closed) #turnBanner.show{display:none !important}
