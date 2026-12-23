@@ -87,9 +87,9 @@
   body.drive, body.drive #app{width:100vw;height:100vh;height:100dvh;overflow:hidden}
   body.drive #main{position:fixed;inset:0;display:block;width:100vw;height:100vh;height:100dvh}
   body.drive #map{position:absolute !important;inset:0 !important;width:100vw !important;height:100vh !important;height:100dvh !important}
-  body.drive #hud, body.drive #hudDrive, body.drive .hudbtns, body.drive #parkBar, body.drive #gearMenu,
+  body.drive #hud, body.drive #hudDrive, body.drive .hudbtns,
   body.drive #driveTop, body.drive #driveProg, body.drive #lineBtn{display:none !important}
-  body.drive #panel{display:flex !important;position:fixed;left:0;top:calc(var(--header-h) + var(--safe-t));bottom:0;
+  body.drive #panel{display:flex !important;position:fixed;left:0;top:calc(var(--header-h) + var(--safe-t));bottom:calc(64px + var(--safe-b));
     width:min(320px,86vw);z-index:1400;border-radius:0 18px 18px 0}
   body.drive.drawer-closed #panel{transform:translateX(-105%)}
   body.drive #drawerHandle{display:block !important;z-index:1410}
@@ -108,12 +108,12 @@
   body.drive .leaflet-left{left:calc(336px + var(--safe-l))}
   body.drive.drawer-closed .leaflet-left{left:calc(12px + var(--safe-l))}
   body.drive .leaflet-bottom{bottom:calc(18px + var(--safe-b))}
-  body.drive #turnBanner.show, body.drive #dispatchBanner.show, body.drive #parentBanner.show{left:calc(332px + var(--safe-l));z-index:1450}
-  body.drive.drawer-closed #turnBanner.show, body.drive.drawer-closed #dispatchBanner.show, body.drive.drawer-closed #parentBanner.show{left:calc(12px + var(--safe-l))}
-  body.drive #turnBanner.show{top:calc(var(--header-h) + 10px + var(--safe-t))}
+  body.drive #dispatchBanner.show, body.drive #parentBanner.show{left:calc(332px + var(--safe-l));z-index:1450}
+  body.drive.drawer-closed #dispatchBanner.show, body.drive.drawer-closed #parentBanner.show{left:calc(12px + var(--safe-l))}
+  body.drive #turnBanner.show{top:calc(var(--header-h) + 96px + var(--safe-t));z-index:1450}
   body.drive #dispatchBanner.show{top:calc(var(--header-h) + 10px + var(--safe-t))}
   body.drive #turnBanner.show ~ #dispatchBanner.show,
-  body.drive.nav-on #dispatchBanner.show{top:calc(var(--header-h) + 84px + var(--safe-t))}
+  body.drive.nav-on #dispatchBanner.show{top:calc(var(--header-h) + 156px + var(--safe-t))}
   #driveTop{display:none;position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));top:calc(8px + var(--safe-t));z-index:1350;
     align-items:center;gap:10px;background:rgba(15,23,42,.9);border:1px solid var(--line);border-radius:14px;padding:8px 12px;overflow:hidden;
     box-shadow:var(--shadow)}
@@ -213,10 +213,10 @@
   #geoSummary.show{display:block}
   body.drive #assetEditor{display:none !important}
   #parkBar{display:none}
-  body.parked #parkBar{display:flex}
-  body.drive #parkBar{display:none !important}
+  body.parked #parkBar, body.drive #parkBar{display:flex !important}
   #gearMenu{display:none;position:fixed;top:calc(var(--header-h) + 8px);right:12px;z-index:1600;width:min(360px,calc(100vw - 24px));
     max-height:min(70vh,560px);overflow:auto;background:rgba(15,23,42,.96);border:1px solid var(--line);border-radius:16px;padding:12px 10px 8px;box-shadow:var(--shadow)}
+  body.drive #gearMenu.open{display:block;top:auto;bottom:calc(72px + var(--safe-b));max-height:min(58vh,480px)}
   #gearMenu.open{display:block}
   #gearMenu .row{flex-wrap:wrap}
   #gearMenu #toolsDrawer, #gearMenu #assetEditor{display:block;max-height:none;border:0;margin:0;padding:0}
@@ -240,17 +240,25 @@
   /* ---------- north-up map + optional course-up ---------- */
   #map, body.drive #map{transform:none !important;transform-origin:50% 50%}
   #map.heading-up, body.drive #map.heading-up, body.course-up #map.heading-up{
-    transform:rotate(var(--map-rot, 0deg)) scale(1.42) !important;transform-origin:50% 50%}
-  #map .leaflet-control-container{transform:none !important}
-  #map.heading-up .leaflet-control-container{transform:rotate(calc(-1 * var(--map-rot, 0deg))) !important;transform-origin:50% 50%}
-  #turnBanner,#dispatchBanner{display:none;position:fixed;left:calc(12px + var(--safe-l));right:calc(108px + var(--safe-r));z-index:1300;
+    overflow:visible !important;transform:rotate(var(--map-rot, 0deg)) scale(1.42) !important;transform-origin:50% 50%}
+  #map .leaflet-control-container{position:absolute !important;inset:0 !important;pointer-events:none;transform:none !important}
+  #map .leaflet-control-container .leaflet-control{pointer-events:auto}
+  #map.heading-up .leaflet-control-container{transform:scale(calc(1 / 1.42)) rotate(calc(-1 * var(--map-rot, 0deg))) !important;transform-origin:50% 50%}
+  #dispatchBanner{display:none;position:fixed;left:calc(12px + var(--safe-l));right:calc(108px + var(--safe-r));z-index:1300;
     border-radius:16px;padding:10px 12px;box-shadow:var(--shadow)}
-  #turnBanner.show,#dispatchBanner.show{display:flex;align-items:center;gap:12px}
-  #turnBanner{top:calc(var(--header-h) + 10px + var(--safe-t));background:rgba(6,46,36,.94);border:1px solid rgba(52,211,153,.35);color:#ECFDF5}
-  #turnBanner .ticon{flex:0 0 40px;height:40px;border-radius:12px;background:rgba(5,46,34,.9);display:grid;place-items:center;font-size:22px;font-weight:650}
+  #dispatchBanner.show{display:flex;align-items:center;gap:12px}
+  #turnBanner{display:none;position:fixed;left:calc(12px + var(--safe-l));right:auto;top:calc(var(--header-h) + 96px + var(--safe-t));
+    z-index:1300;width:min(220px,calc(100vw - 176px));max-width:220px;border-radius:14px;padding:8px 10px;box-shadow:var(--shadow);
+    background:rgba(6,46,36,.94);border:1px solid rgba(52,211,153,.35);color:#ECFDF5;align-items:center;gap:8px}
+  #turnBanner.show{display:flex}
+  body:not(.drawer-closed) #turnBanner.show{left:calc(348px + var(--safe-l))}
+  @media (max-width:1023px){
+    body:not(.drawer-closed) #turnBanner.show{left:calc(min(300px,86vw) + 12px + var(--safe-l))}
+  }
+  #turnBanner .ticon{flex:0 0 32px;height:32px;border-radius:10px;background:rgba(5,46,34,.9);display:grid;place-items:center;font-size:18px;font-weight:650}
   #turnBanner .tmain{flex:1;min-width:0}
-  #turnBanner .tstreet{font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #turnBanner .tdist{font-size:13px;font-weight:600;color:#A7F3D0;font-variant-numeric:tabular-nums}
+  #turnBanner .tstreet{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #turnBanner .tdist{font-size:11px;font-weight:600;color:#A7F3D0;font-variant-numeric:tabular-nums}
   #dispatchBanner{top:calc(var(--header-h) + 10px + var(--safe-t));background:rgba(59,34,8,.94);border:1px solid rgba(212,160,23,.4);color:#FFF7ED}
   #dispatchBanner .dmain{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.3}
   #dispatchBanner button{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:10px;background:rgba(15,23,42,.7);font-weight:650;font-size:12px}
@@ -316,7 +324,9 @@
     body:not(.drawer-closed) .leaflet-left{left:calc(min(300px,86vw) + 8px + var(--safe-l))}
     .leaflet-bottom{bottom:calc(72px + var(--safe-b))}
     #compass{bottom:calc(72px + var(--safe-b));right:calc(12px + var(--safe-r))}
-    #turnBanner,#dispatchBanner,#parentBanner{right:calc(96px + var(--safe-r))}
+    #dispatchBanner,#parentBanner{right:calc(96px + var(--safe-r))}
+    #turnBanner{width:min(200px,calc(100vw - 168px));max-width:200px}
+    body:not(.drawer-closed) #turnBanner.show{display:none !important}
   }
   body.drive #drawerHandle{display:block !important}
 
@@ -374,11 +384,11 @@
     background:rgba(15,23,42,.94);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:var(--shadow)}
   #parkBar .btn{min-height:40px;font-size:12px}
   @media (min-width:768px){
-    body.parked:not(.drawer-closed) #parkBar{left:calc(332px + var(--safe-l))}
-    body.parked #panel{bottom:0}
+    body.parked:not(.drawer-closed) #parkBar, body.drive:not(.drawer-closed) #parkBar{left:calc(332px + var(--safe-l))}
+    body.parked #panel{bottom:calc(64px + var(--safe-b))}
   }
   @media (max-width:767px){
-    body.parked #panel{bottom:calc(64px + var(--safe-b))}
+    body.parked #panel, body.drive #panel{bottom:calc(64px + var(--safe-b))}
   }
   .row{display:flex;gap:8px;margin-bottom:8px}
   .row:last-child{margin-bottom:0}
@@ -530,9 +540,13 @@
   .diag{display:none;border:1px solid rgba(248,113,113,.4);background:rgba(248,113,113,.08);border-radius:12px;padding:12px;margin:0 0 10px;font-size:13px;font-weight:550;line-height:1.4}
   .diag.show{display:block}
   .diag pre{margin:8px 0 0;font:12px/1.4 ui-monospace,Consolas,monospace;font-weight:400;color:#FECACA;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:auto}
-  #toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);z-index:3000;background:var(--panel);color:var(--txt);
+  #toast{position:fixed;left:50%;bottom:calc(72px + var(--safe-b));transform:translateX(-50%);z-index:3000;background:var(--panel);color:var(--txt);
     border:1px solid var(--line);font-weight:600;font-size:14px;padding:12px 16px;border-radius:14px;display:none;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
-  #toast.show{display:block}
+  #toast.show{display:flex;align-items:center;justify-content:center;gap:12px}
+  #toast button{flex:0 0 auto;min-height:32px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.1);font-weight:650;font-size:12px}
+  #headingBtn.compassBtn{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+  #headingBtn .compassNeedle{width:26px;height:26px;display:block;transform-origin:50% 50%;transition:transform .18s linear}
+  #headingBtn.course{box-shadow:inset 0 0 0 1px rgba(52,211,153,.45)}
   .leaflet-control-attribution{background:rgba(255,255,255,.72)!important;color:#475569!important;font-size:10px}
   .leaflet-control-attribution a{color:#1D4ED8!important}
   body.map-dark .leaflet-control-attribution{background:rgba(15,23,42,.72)!important;color:#94A3B8!important}
@@ -553,8 +567,9 @@
     <div id="map"></div>
     <div class="maptools">
       <button type="button" class="mt" id="gpsPill" title="Toggle live GPS">GPS ON</button>
-      <button class="mt" id="lineBtn">LINE ON</button>
-      <button class="mt" id="headingBtn">NORTH UP</button>
+      <button type="button" class="mt compassBtn course" id="headingBtn" title="Course-Up" aria-label="Toggle Course-Up and North-Up" aria-pressed="true">
+        <svg class="compassNeedle" viewBox="0 0 32 32" aria-hidden="true"><polygon points="16,3 21,17 16,14 11,17" fill="#F87171"/><polygon points="16,29 11,15 16,18 21,15" fill="#F8FAFC"/></svg>
+      </button>
       <button class="mt" id="recenter" aria-label="Re-center">&#9678;</button>
     </div>
     <div id="compass" aria-label="Compass"><div id="compassNeedle"></div><b id="compassCard">N</b><span id="compassDeg">000°</span></div>
@@ -1628,10 +1643,18 @@ let revealUntil = 0, revealTimer = null;
 let lastDist = null, lastFit = 0, wakeLock = null;
 let lastHeading = null, lastSpeed = 0, mapHeadingDeg = 0;
 const HEADING_KEY = 'rn_heading_up_v1';
-let headingUpOn = false;   // North-Up by default; Course-Up is optional
-let courseUpOn = false;
-try { courseUpOn = localStorage.getItem(HEADING_KEY) === '1'; } catch(e){}
+let headingUpOn = true;   // Course-Up by default; North-Up is optional
+let courseUpOn = true;
+try {
+  const savedHeading = localStorage.getItem(HEADING_KEY);
+  if (savedHeading === '0') courseUpOn = false;
+  else if (savedHeading === '1') courseUpOn = true;
+} catch(e){}
 headingUpOn = courseUpOn;
+let lastGpsFix = null;
+let panelRetractTimer = null;
+let flagUndo = null;
+let simEpoch = 0;
 let routeFilterQ = '';
 let runCompleteDismissed = false;
 let compassHeading = null;
@@ -1714,12 +1737,15 @@ const isSchoolTitle = t => {
   if (!u || looksTurnaroundTitle(u) || looksDepotTitle(u) || /\bBUS\s*LOT\b/i.test(u)) return false;
   if (/School\s+District|\bPage\s+\d+|\bRoute\s*:|Bus Driver|Total Riders|Start Time|Driver Sign/i.test(String(t || ''))) return false;
   return /\b(?:HIGH\s+SCHOOL|MIDDLE\s+SCHOOL|ELEMENTARY(?:\s+SCHOOL)?|SCHOOL\s+YARD|REGIONAL\s+HS)\b/i.test(u)
-    || /(?:^|[\s@])(?:HS|MS|ES)(?:\s|$)/i.test(u);
+    || /(?:^|[\s@])(?:HS|MS|ES)(?:\s|$)/i.test(u)
+    || /\b(?:CHOCKSETT|MOUNTVIEW|CENTRAL\s*TREE)\s+(?:MIDDLE|MS|SCHOOL)\b/i.test(u)
+    || /\b(?:HOUGHTON|GLENWOOD|NAQUAG|MAYO|DAVIS\s*HILL|PAXTON\s*CENTER)\s+(?:ELEMENTARY|ES|SCHOOL)\b/i.test(u)
+    || /\bWACHUSETTS?\s+REGIONAL\b/i.test(u);
 };
 const isSchoolEnd = s => {
   if (!s || isTurnaround(s) || isDepot(s)) return false;
   if (s.stopType === 'DEST' || /^DEST\b/i.test(s.title || '')) return true;
-  return (s.kind === 'drop' || s.kind === 'both') && isSchoolTitle(s.title);
+  return (s.kind === 'drop' || s.kind === 'both') && (isSchoolTitle(s.title) || isSchoolTitle(s.school));
 };
 const isSchoolStart = s => !!(s && !isTurnaround(s) && !isDepot(s) && (s.stopType === 'START' || /^START\b/i.test(s.title || '')) && isSchoolTitle(s.title));
 function shortRunLabel(title, fallback){
@@ -1741,8 +1767,10 @@ function tierCode(value){
   if (!u) return '';
   if (/UNASSIGN/.test(u)) return 'UNASSIGNED';
   if (u === 'HS' || /\bHS\b/.test(u) || /\bWRHS\b/.test(u) || /\bHIGH SCHOOL\b/.test(u) || /\bREGIONAL HS\b/.test(u) || /WACHUSETTS?\s+REGIONAL/.test(u)) return 'HS';
-  if (u === 'MS' || /\bMS\b/.test(u) || /\bMIDDLE SCHOOL\b/.test(u) || /CENTRAL\s*TREE/.test(u) || /\bCT SCHOOL\b/.test(u)) return 'MS';
-  if (u === 'ES' || /\bES\b/.test(u) || /\bELEMENTARY\b/.test(u) || /GLENWOOD/.test(u) || /NAQUAG/.test(u)) return 'ES';
+  if (u === 'MS' || /\bMS\b/.test(u) || /\bMIDDLE SCHOOL\b/.test(u) || /CENTRAL\s*TREE/.test(u) || /\bCT SCHOOL\b/.test(u)
+      || /\b(?:CHOCKSETT|MOUNTVIEW)\s+(?:MIDDLE|MS|SCHOOL)\b/.test(u)) return 'MS';
+  if (u === 'ES' || /\bES\b/.test(u) || /\bELEMENTARY\b/.test(u) || /GLENWOOD/.test(u) || /NAQUAG/.test(u)
+      || /\b(?:HOUGHTON|MAYO|DAVIS\s*HILL|PAXTON\s*CENTER)\s+(?:ELEMENTARY|ES|SCHOOL)\b/.test(u)) return 'ES';
   const g = u.match(/\b(?:GRADE\s*)?(PK|K|[0-9]{1,2})\b/);
   if (g && /GRADE|\bPK\b|\bK\b/.test(u)){
     if (g[1] === 'K' || g[1] === 'PK') return 'ES';
@@ -1764,15 +1792,20 @@ function explicitTier(s){
   for (const key of ['tier', 'schoolTier', 'tierTag', 'school', 'grade', 'routeId']){
     const t = tierCode(s[key]);
     if (t && t !== 'UNASSIGNED') return t;
-    if (key === 'tier' && t === 'UNASSIGNED') return 'UNASSIGNED';
   }
   return '';
 }
 function schoolTierFromTitle(title){
   const t = String(title || '');
   if (!t || /School\s+District|\bPage\s+\d+/i.test(t)) return '';
-  if (isSchoolTitle(t) || /SCHOOL\s+YARD|CENTRAL\s*TREE|GLENWOOD|NAQUAG|WACHUSETTS?\s+REGIONAL/i.test(t)) return tierCode(t);
+  if (isSchoolTitle(t) || /SCHOOL\s+YARD|CENTRAL\s*TREE|GLENWOOD|NAQUAG|WACHUSETTS?\s+REGIONAL/i.test(t)
+      || /\b(?:CHOCKSETT|MOUNTVIEW)\s+(?:MIDDLE|MS|SCHOOL)\b/i.test(t)
+      || /\b(?:HOUGHTON|MAYO|DAVIS\s*HILL|PAXTON\s*CENTER)\s+(?:ELEMENTARY|ES|SCHOOL)\b/i.test(t)) return tierCode(t);
   return '';
+}
+function stopMetaTier(s){
+  if (!s) return '';
+  return explicitTier(s) || schoolTierFromTitle(s.title) || schoolTierFromTitle(s.school) || tierCode(s.routeId) || tierGradeHint(s) || '';
 }
 function periodFromTime(time){
   const m = String(time || '').match(/(\d{1,2}):(\d{2})\s*([AP])M?/i);
@@ -1843,14 +1876,15 @@ function annotateRuns(list, metas, routeName){
     const group = list.slice(start, i);
     runNo++;
     const end = [...group].reverse().find(isSchoolEnd);
-    const endTier = end ? (explicitTier(end) || schoolTierFromTitle(end.title) || tierCode(end.routeId)) : '';
-    const schoolHit = group.map(s => explicitTier(s) || schoolTierFromTitle(s.title) || tierCode(s.routeId)).find(t => t && t !== 'UNASSIGNED') || '';
+    const endTier = end ? (stopMetaTier(end) || schoolTierFromTitle(end.title) || schoolTierFromTitle(end.school)) : '';
+    const schoolHit = group.map(s => schoolTierFromTitle(s.title) || schoolTierFromTitle(s.school) || tierCode(s.school) || tierCode(s.routeId)).find(t => t && t !== 'UNASSIGNED') || '';
     const groupTier = (endTier && endTier !== 'UNASSIGNED' ? endTier : '') || schoolHit || '';
+    const schoolBound = !!(groupTier && (end || schoolHit));
     group.forEach(s => {
       const manual = !!(s.tierManual && tierCode(s.tier));
-      let tier = manual ? tierCode(s.tier) : (explicitTier(s) || schoolTierFromTitle(s.title) || tierCode(s.routeId) || groupTier || tierGradeHint(s) || '');
+      let tier = manual ? tierCode(s.tier) : (stopMetaTier(s) || groupTier || '');
       if (!tier || tier === 'UNASSIGNED' && !manual) tier = groupTier || 'UNASSIGNED';
-      if (!manual && groupTier) tier = groupTier;
+      if (!manual && schoolBound && groupTier) tier = groupTier;
       if (manual && tierCode(s.tier) === 'UNASSIGNED') tier = 'UNASSIGNED';
       s.tier = tier || 'UNASSIGNED';
       s.period = periodOfStop(s, routeName);
@@ -1858,6 +1892,7 @@ function annotateRuns(list, metas, routeName){
       s.runLabel = runLabelFor(s.period, s.tier);
     });
   }
+  splitUnassignedByTime(list);
   // Number student stops inside each AM/PM × tier bucket, not across the whole sheet.
   const buckets = new Map();
   list.forEach(s => {
@@ -1876,6 +1911,49 @@ function annotateRuns(list, metas, routeName){
   });
   try { updateDepotDiag(list); } catch(e){}
   return list;
+}
+function stopMinutes(s){
+  const m = String(s && s.time || '').match(/(\d{1,2}):(\d{2})\s*([AP])M?/i);
+  if (!m) return null;
+  let h = +m[1] % 12;
+  if (m[3].toUpperCase() === 'P') h += 12;
+  return h * 60 + +m[2];
+}
+function splitUnassignedByTime(list){
+  if (!list || !list.length) return;
+  const students = list.filter(s => s && !isNonStudent(s) && !isPlaceholder(s));
+  if (!students.length) return;
+  if (students.some(s => ['HS','MS','ES'].includes(tierCode(s.tier)))) return;
+  if (students.some(s => s.tierManual)) return;
+  const timed = students.map(s => ({ s, min: stopMinutes(s) })).filter(x => x.min != null);
+  if (timed.length < 8) return;
+  const clusters = [];
+  timed.forEach(row => {
+    const last = clusters[clusters.length - 1];
+    if (!last || row.min - last[last.length - 1].min >= 25) clusters.push([row]);
+    else last.push(row);
+  });
+  if (clusters.length < 2 || clusters.length > 3) return;
+  const period = periodOfStop(timed[0].s);
+  const order = period === 'PM'
+    ? (clusters.length === 3 ? ['ES','MS','HS'] : ['MS','HS'])
+    : (clusters.length === 3 ? ['HS','MS','ES'] : ['HS','MS']);
+  clusters.forEach((cluster, i) => {
+    const tier = order[i];
+    cluster.forEach(row => {
+      row.s.tier = tier;
+      row.s.runLabel = runLabelFor(row.s.period || period, tier);
+    });
+  });
+  list.forEach(s => {
+    if (!s || s.tierManual) return;
+    if (tierCode(s.tier) && tierCode(s.tier) !== 'UNASSIGNED') return;
+    const near = students.find(x => x.period === s.period && ['HS','MS','ES'].includes(tierCode(x.tier)));
+    if (near && (isDepot(s) || isTurnaround(s) || isPlaceholder(s))){
+      s.tier = near.tier;
+      s.runLabel = runLabelFor(s.period || period, s.tier);
+    }
+  });
 }
 function stopPeriod(s){ return (s && (s.period === 'PM' || s.period === 'AM')) ? s.period : 'AM'; }
 function stopTier(s){ return (s && tierCode(s.tier)) || 'UNASSIGNED'; }
@@ -2265,6 +2343,23 @@ function overlayBlocksHeading(){
     ($('sheet') && $('sheet').classList.contains('show')) || ($('logOv') && $('logOv').classList.contains('show')) ||
     ($('stagingOv') && $('stagingOv').classList.contains('show'));
 }
+function activeRunId(){ return (typeof store !== 'undefined' && store && store.activeId) || ''; }
+function guidanceActive(){
+  return !!(activeRunId() && (driveMode || sim) && stops.length && idx < stops.length);
+}
+function scheduleDrawerRetract(delay){
+  clearTimeout(panelRetractTimer);
+  if (!activeRunId()) return;
+  panelRetractTimer = setTimeout(() => {
+    if (!activeRunId()) return;
+    if ($('gearMenu') && $('gearMenu').classList.contains('open')) return;
+    setPanelOpen(false);
+  }, delay == null ? 4200 : delay);
+}
+function noteDriverAction(){
+  if (!activeRunId()) return;
+  scheduleDrawerRetract(500);
+}
 function applyMapHeading(){
   const el = $('map');
   const blocked = overlayBlocksHeading();
@@ -2291,8 +2386,12 @@ function applyMapHeading(){
   }
   const btn = $('headingBtn');
   if (btn){
-    btn.textContent = useCourse ? 'COURSE UP' : 'NORTH UP';
-    btn.style.color = '';
+    const north = useCourse && h != null ? -h : 0;
+    const needle = btn.querySelector('.compassNeedle');
+    if (needle) needle.style.transform = 'rotate(' + north + 'deg)';
+    btn.title = useCourse ? 'Course-Up' : 'North-Up';
+    btn.setAttribute('aria-pressed', useCourse ? 'true' : 'false');
+    btn.classList.toggle('course', useCourse);
   }
   if (drvMark && drvMark._icon){
     const d = drvMark._icon.querySelector('.drv');
@@ -2496,11 +2595,9 @@ const LINE_KEY = 'rn_line_v1';
 let lineOn = true;   // keep road line visible while testing snaps / LOT pins
 try { localStorage.setItem(LINE_KEY, '1'); } catch(e){}
 function applyLine(){
+  lineOn = true;
   [lineAll, lineLeft].forEach(l => { if (lineOn){ if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); });
-  $('lineBtn').textContent = lineOn ? 'LINE ON' : 'LINE OFF';
-  $('lineBtn').style.color = lineOn ? '' : 'var(--mut)';
 }
-$('lineBtn').onclick = () => { lineOn = !lineOn; try { localStorage.setItem(LINE_KEY, lineOn ? '1' : '0'); } catch(e){} applyLine(); };
 applyLine();
 function fitPad(){
   const hudH = driveMode ? (($('hud') && $('hud').offsetHeight) || 64) : 0;
@@ -2630,9 +2727,7 @@ function syncCabTelemetry(){
   mic.classList.toggle('on', !!(listening || voiceOn));
 }
 function syncParkChrome(){
-  const parked = !driveMode;
-  document.body.classList.toggle('parked', parked);
-  if (driveMode) setGearOpen(false);
+  document.body.classList.add('parked');
 }
 function renderHeader(){
   const n = stops.length;
@@ -3205,7 +3300,8 @@ function setDrive(on){
   document.body.classList.remove('controls-open');
   setToolsOpen(false);
   setGearOpen(false);
-  if (on){ forceLineOn(); resetNavProgress(); }
+  if (on){ forceLineOn(); resetNavProgress(); noteDriverAction(); }
+  else scheduleDrawerRetract();
   lockNet(on);
   if (on){
     try { const el = document.documentElement;
@@ -3272,9 +3368,7 @@ function handleDriveSaid(said){
     return;
   }
   if (/\bflag(?:\s+stop)?\b/.test(text)){
-    if (sim) stopSim();
-    if (driveMode) setDrive(false);
-    openFlagModal();
+    flagStopNow();
   }
 }
 function stopDriveListen(){
@@ -3324,8 +3418,8 @@ if ($('hudVoiceEdit')) $('hudVoiceEdit').onclick = startVoiceEdit;
 if ($('hudModeLeg')) $('hudModeLeg').onclick = () => { fitActiveLeg(); toast('Active leg framed'); };
 function setGearOpen(on){
   const menu = $('gearMenu');
-  if (menu) menu.classList.toggle('open', !!on && !driveMode);
-  if ($('toolsBtn')) $('toolsBtn').textContent = on && !driveMode ? 'TOOLS · OPEN' : 'TOOLS';
+  if (menu) menu.classList.toggle('open', !!on);
+  if ($('toolsBtn')) $('toolsBtn').textContent = on ? 'TOOLS · OPEN' : 'TOOLS';
 }
 function setToolsOpen(on){
   setGearOpen(!!on);
@@ -3350,6 +3444,8 @@ function layoutKind(){
 function setPanelOpen(open){
   document.body.classList.toggle('drawer-closed', !open);
   document.body.classList.remove('sheet-collapsed');
+  if (open) scheduleDrawerRetract();
+  else clearTimeout(panelRetractTimer);
   setTimeout(() => { try { map.invalidateSize(); } catch(e){} }, 200);
 }
 function syncPanelChrome(){
@@ -3544,6 +3640,7 @@ function markAndAdvance(outcome, opts){
   markOutcome(idx, outcome === 'skipped' ? 'skipped' : 'served');
   pass = null; arrivedIdx = -1; dwell = null;
   go(idx + 1, { announce:true });
+  noteDriverAction();
 }
 
 /* =========================================================
@@ -3577,6 +3674,8 @@ function go(i, opts){
 let runCompleteTimer = null;
 function clearRunSession(){
   stopSim();
+  simPath = null; simPathI = 0; simPathKey = '';
+  resetNavProgress();
   cancelNavVoice();
   clearInterval(revealTimer); revealTimer = null;
   hideTimeAlert();
@@ -3610,6 +3709,7 @@ function restartRun(){
   fitActiveLeg();
   if ($('progBar')) $('progBar').style.width = '0%';
   toast('Run restarted');
+  noteDriverAction();
 }
 const goNext = () => markAndAdvance('served');
 const goSkip = () => markAndAdvance('skipped');
@@ -3666,6 +3766,7 @@ function onPosition(lat, lng, acc, src, spd, heading){
   if (src === 'gps' && !gpsWanted) return;
   const now = Date.now(), v = fixSpeed(lat, lng, acc, spd, now);
   pos = { lat, lng, acc };
+  if (src === 'gps') lastGpsFix = { lat, lng, acc, at: now };
   lastSpeed = v || 0;
   if (arguments.length >= 6 && arguments[5] != null && Number.isFinite(+arguments[5]) && +arguments[5] >= 0) lastHeading = +arguments[5];
   else if (src === 'sim'){ const b = pathBearingNow(); if (b != null) lastHeading = b; }
@@ -3779,6 +3880,13 @@ function setGpsUi(){
 }
 function fallbackOfflineGuidance(){
   gpsState = gpsState === 'denied' ? 'denied' : 'offline';
+  if (!pos && lastGpsFix){
+    pos = { lat: lastGpsFix.lat, lng: lastGpsFix.lng, acc: lastGpsFix.acc };
+    if (drvMark){
+      if (!drvMark._map) drvMark.addTo(map);
+      drvMark.setLatLng([pos.lat, pos.lng]);
+    }
+  }
   if (!pos) snapPosToRoute();
   applyMapHeading();
   setGpsUi();
@@ -3805,8 +3913,9 @@ function startGps(){
       fallbackOfflineGuidance();
       return;
     }
-    fallbackOfflineGuidance();
-  }, { enableHighAccuracy:true, maximumAge:1000, timeout:20000 });
+    if (lastGpsFix && !pos) fallbackOfflineGuidance();
+    else fallbackOfflineGuidance();
+  }, { enableHighAccuracy:true, maximumAge:15000, timeout:20000 });
   setGpsUi(); keepAwake();
 }
 function stopGps(){
@@ -3939,9 +4048,12 @@ function freshRunStart(){
 async function startSim(){
   if (!stops.length){ toast('Select a route first'); return; }
   if (!activeRunStopCount() || idx >= stops.length){ toast('No stops on this tier'); return; }
+  const epoch = ++simEpoch;
+  const routeKey = activeRunId();
   forceLineOn();
   resetNavProgress();
   await ensureNavLegs();
+  if (epoch !== simEpoch || routeKey !== activeRunId()) return;
   const lot = lotOriginStop();
   if (lot && freshRunStart()){
     sim = { lat: lot.lat, lng: lot.lng };
@@ -4011,6 +4123,7 @@ function simTick(){
   onPosition(sim.lat, sim.lng, 5, 'sim', SIM_SPEED);
 }
 function stopSim(){
+  simEpoch++;
   if (simTimer) clearInterval(simTimer);
   simTimer = null; sim = null;
   simPath = null; simPathI = 0; simPathKey = '';
@@ -4362,6 +4475,7 @@ $('voiceBtn').onclick = () => {
   if (voiceOn) speakNow('Voice on. Turn by turn guidance.');
   else cancelNavVoice();
   syncDriveVoicePill();
+  noteDriverAction();
 };
 $('timeAlertBtn').onclick = () => {
   timeAlertsOn = !timeAlertsOn;
@@ -4576,9 +4690,35 @@ if ($('exportCalBtn')) $('exportCalBtn').onclick = exportUpdatedRouteJson;
 if ($('expActiveBtn')) $('expActiveBtn').onclick = exportUpdatedRouteJson;
 
 let flagDraft = { chips: [], gps: null };
+function flagFix(){
+  if (pos && Number.isFinite(pos.lat) && Number.isFinite(pos.lng)) return { lat: pos.lat, lng: pos.lng };
+  if (lastGpsFix) return { lat: lastGpsFix.lat, lng: lastGpsFix.lng };
+  return null;
+}
+function undoFlagStop(){
+  if (!flagUndo || flagUndo.routeId !== activeRunId()) return;
+  const s = stops[flagUndo.idx];
+  if (!s) return;
+  s.flag = flagUndo.prev;
+  flagUndo = null;
+  persistActiveCalibration();
+  buildMapLayers(); renderAll();
+  toast('Flag removed');
+}
+function flagStopNow(){
+  if (!stops.length || idx >= stops.length){ toast('No current stop'); return; }
+  const s = stops[idx];
+  const fix = flagFix();
+  flagUndo = { idx, prev: s.flag ? JSON.parse(JSON.stringify(s.flag)) : null, routeId: activeRunId() };
+  s.flag = sanitizeFlag({ chips: [], note: 'Flagged', lat: fix && fix.lat, lng: fix && fix.lng, at: new Date().toISOString() });
+  persistActiveCalibration();
+  buildMapLayers(); renderAll();
+  toast(fix ? 'Stop flagged' : 'Stop flagged · GPS pending', 'Undo', undoFlagStop);
+  noteDriverAction();
+}
 function openFlagModal(){
   if (!stops.length || idx >= stops.length){ toast('No current stop'); return; }
-  if (driveMode || isDriving){ toast('Park first, then flag the stop'); return; }
+  if (driveMode || isDriving || sim){ flagStopNow(); return; }
   const s = stops[idx];
   flagDraft = { chips: (s.flag && s.flag.chips) ? s.flag.chips.slice() : [], gps: (s.flag && s.flag.lat != null) ? { lat:s.flag.lat, lng:s.flag.lng } : null };
   if ($('flagStopName')) $('flagStopName').textContent = s.title || 'Current stop';
@@ -4619,8 +4759,12 @@ if ($('flagGpsBtn')) $('flagGpsBtn').onclick = () => {
 };
 if ($('flagSaveBtn')) $('flagSaveBtn').onclick = saveFlagStop;
 if ($('flagCancelBtn')) $('flagCancelBtn').onclick = closeFlagModal;
-if ($('flagStopBtn')) $('flagStopBtn').onclick = openFlagModal;
-if ($('flagStopToolsBtn')) $('flagStopToolsBtn').onclick = openFlagModal;
+if ($('flagStopBtn')) $('flagStopBtn').onclick = flagStopNow;
+if ($('flagStopToolsBtn')) $('flagStopToolsBtn').onclick = () => {
+  setGearOpen(false);
+  if (driveMode || isDriving || sim) flagStopNow();
+  else openFlagModal();
+};
 if ($('flagOv')) $('flagOv').addEventListener('click', ev => { if (ev.target === $('flagOv')) closeFlagModal(); });
 
 function compressImageFile(file){
@@ -4901,9 +5045,9 @@ function bannerDistance(remain, far){
 }
 function updateTurnBanner(){
   const el = $('turnBanner'); if (!el) return;
-  const nav = driveMode || sim || gpsWanted;
-  document.body.classList.toggle('nav-on', !!nav && idx < stops.length);
-  if (!nav || idx >= stops.length){ el.classList.remove('show'); updateNavVoice(); return; }
+  const nav = guidanceActive();
+  document.body.classList.toggle('nav-on', !!nav);
+  if (!nav){ el.classList.remove('show'); updateNavVoice(); return; }
   const man = nextManeuver();
   if (!man){
     const s = stops[idx];
@@ -5242,12 +5386,17 @@ function activateRoute(id){
   persistStore();
   runCompleteDismissed = false;
   if (driveMode) setDrive(false);
+  clearRunSession();
   cancelNavVoice();
   applyRoute(e ? e.route : { name:'', stops:[] });
   restoreActiveNav();
   go(nextActiveIndex(0));
+  if (!gpsWanted || gpsState !== 'ok'){ pos = null; snapPosToRoute(); }
   closeSheet(); renderRouteBar(); renderSavedList(); updateRouteBadge();
   if ($('progBar')) $('progBar').style.width = '0%';
+  follow = true; if ($('recenter')) $('recenter').style.display = 'none';
+  fit(true);
+  if (store.activeId) noteDriverAction();
 }
 const routeLabel = e => {
   const stopsOf = e && e.route && e.route.stops || [];
@@ -5282,11 +5431,14 @@ function selectRun(period, tier, routeId){
   clearRunSession();
   cancelNavVoice();
   go(nextActiveIndex(0));
+  if (!gpsWanted || gpsState !== 'ok'){ pos = null; snapPosToRoute(); }
   buildMapLayers();
   renderAll();
   renderRouteBar();
   if ($('progBar')) $('progBar').style.width = '0%';
+  follow = true; if ($('recenter')) $('recenter').style.display = 'none';
   fit(true);
+  noteDriverAction();
   ensureNavLegs().catch(() => {});
 }
 function shortRouteName(name){
@@ -5296,8 +5448,9 @@ function tierName(tier){
   return tier === 'HS' ? 'High School' : tier === 'MS' ? 'Middle School' : tier === 'ES' ? 'Elementary' : 'Unassigned Tier';
 }
 function compactRouteName(name){
-  const s = shortRouteName(name);
-  const hit = s.match(/^(RTLD\s*\d+\s*[A-Z]?|Route\s*\d+\s*[A-Z]?)/i);
+  let s = shortRouteName(name);
+  if (selectedPeriod === 'PM') s = s.replace(/\bINBOUND\b/ig, 'OUTBOUND');
+  const hit = s.match(/^(RTLD\s*\d+\s*[A-Z]?|Route\s*\d+\s*[A-Z]?|STER\s*\d+\s*[A-Z]?)/i);
   if (hit) return hit[1].replace(/\s+/g, ' ').trim();
   return s.split(/\s*[·|]\s*/)[0].slice(0, 24);
 }
@@ -6397,9 +6550,21 @@ $('saveRouteBtn').onclick = async () => {
   toast(`${i >= 0 ? 'Updated' : 'Saved'} & active: "${r.name}" \u00B7 ${r.stops.length} stops` + (store.routes.length > 1 ? ` \u00B7 ${store.routes.length} routes saved` : ''));
 };
 let toastTimer = null;
-function toast(msg){
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+function toast(msg, actionLabel, actionFn){
+  const t = $('toast');
+  t.innerHTML = '';
+  const span = document.createElement('span');
+  span.textContent = msg;
+  t.appendChild(span);
+  if (actionLabel && typeof actionFn === 'function'){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = actionLabel;
+    btn.onclick = () => { t.classList.remove('show'); actionFn(); };
+    t.appendChild(btn);
+  }
+  t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), actionLabel ? 5000 : 3500);
 }
 // Delete Route lives in Admin only: it deletes the saved route named in the table (other saved routes are untouched).
 $('clearRouteBtn').onclick = () => {
