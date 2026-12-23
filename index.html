@@ -415,7 +415,7 @@
   .maptools{position:absolute;right:calc(14px + var(--safe-r));top:calc(var(--header-h) + 12px + var(--safe-t));z-index:700;display:flex;flex-direction:column;gap:8px}
   .mt{background:rgba(15,23,42,.88);border:1px solid var(--line);border-radius:12px;font-weight:650;font-size:11px;letter-spacing:.04em;padding:8px 10px;min-width:78px;text-align:center}
   #recenter{display:none;font-size:16px}
-  #gpsPill.ok{color:var(--green)} #gpsPill.bad{color:var(--red)} #gpsPill.sim{color:var(--blue)}
+  #gpsPill.ok{color:var(--green)} #gpsPill.bad{color:var(--red)}
   #timeAlert,#timeAlertHud{display:none;align-items:center;gap:10px;flex-wrap:wrap}
   #timeAlert.show,#timeAlertHud.show{display:flex}
   #timeAlert{margin:8px 0 0}
@@ -615,7 +615,6 @@
   </div>
   <div id="toolsDrawer" class="open">
     <div class="setSec">Run</div>
-    <button type="button" class="setRow" id="simBtn"><span class="setLab">Simulate Drive</span><span class="setChev">&#8250;</span></button>
     <button type="button" class="setRow" id="restartRunToolsBtn"><span class="setLab">Restart Run</span><span class="setChev">&#8250;</span></button>
     <button type="button" class="setRow" id="logBtn"><span class="setLab">Run Log</span><span class="setChev">&#8250;</span></button>
     <div class="setSec">Display</div>
@@ -813,8 +812,8 @@
         <button class="btn" style="flex:0 0 auto;padding:8px 18px" id="unsnapBtn" title="Put the pins back where the address points were and remove the road line">&#8630; UNDO SNAP</button>
       </div>
       <div id="snapNeed" class="banner turnaround" style="display:none;margin:8px 0 0"><span class="tag">ROAD LINE</span>
-        <span class="txt">Click SNAP PINS TO ROAD + ROUTE LINE once while online so the road path is cached for offline driving and Simulate Drive.</span></div>
-      <div class="hint" style="margin:6px 0 0">Snaps pins onto nearby streets (MassGIS centerlines when available), then traces real road paths between stops via OSRM and saves those polylines in the route. After SAVE &amp; USE ROUTE, the map line and Simulate Drive work offline with no crow-flies shortcuts.</div>
+        <span class="txt">Click SNAP PINS TO ROAD + ROUTE LINE once while online so the road path is cached for offline driving.</span></div>
+      <div class="hint" style="margin:6px 0 0">Snaps pins onto nearby streets (MassGIS centerlines when available), then traces real road paths between stops via OSRM and saves those polylines in the route. After SAVE &amp; USE ROUTE, the map line works offline with no crow-flies shortcuts.</div>
       <div class="status" id="vStatus"></div>
       <div id="geoSummary" aria-live="polite"></div>
       <div id="geoReport" aria-live="polite"></div>
@@ -1568,14 +1567,6 @@ const PIN_KEY    = 'rn_name_pin_v1';
 let namePin = '';
 try { namePin = localStorage.getItem(PIN_KEY) || ''; } catch(e){}
 let pinSetup = false;
-const SIM_SPEED  = 13.4;     // m/s floor before route pacing
-const SIM_DWELL_MS = 120;    // brief pause at each stop during sim
-const SIM_ROUTE_MS = 42000;  // target wall time for a full simulated route
-let simSpeed = SIM_SPEED;
-let simDwellMs = SIM_DWELL_MS;
-let simNoGeoMs = 120;
-let simClock0 = 0;
-let simLastTick = 0;
 const LS_KEY     = 'rn_stop_idx_v1';
 
 const LABELS = { turnaround:'TURNAROUND', driveway:'DRIVEWAY', medical:'MEDICAL', student:'STUDENT', info:'NOTE' };
@@ -1598,19 +1589,15 @@ let voiceOn = false;
 let follow = true;
 let gpsWatch = null, gpsState = 'off', gpsAcc = null;
 let gpsWanted = true, gpsUserOff = false;   // live GPS starts on; OFF is sticky until the driver turns it back on
-let simWait = 0;
-const SIM_NOGEO_MS = 1800;   // desk-test pause per stop when stops have no coordinates
-let sim = null, simTimer = null;
 let inside = 0;              // consecutive fixes inside geofence
 let approachedIdx = -1;
 let arrivedIdx = -1, dwell = null;   // stop we are currently stopped at, and its departure tracking
 let rearmIdx = -1;           // after UNDO: ignore this stop until the bus has left its zone once
 let pass = null;             // approach / pass-through tracker for auto-skip (GPS on)
-let prevFix = null, simDwell = 0;
+let prevFix = null;
 let lastSpokenStopKey = '';  // turnaround spoken once per stop visit
-const CLUSTER_M = 25;        // overlapping stops (sim hop)
+const CLUSTER_M = 25;        // overlapping stops
 const PIN_CLUSTER_M = 42;    // visual fan-out so nearby pins stay separately tappable
-let simPhase = 'drive';      // sim-owned: 'drive' | 'dwell'
 const TIME_ALERT_KEY = 'rn_time_alerts_v1';
 let timeAlertsOn = true;
 try { if (localStorage.getItem(TIME_ALERT_KEY) === '0') timeAlertsOn = false; } catch(e){}
@@ -1661,7 +1648,6 @@ headingUpOn = courseUpOn;
 let lastGpsFix = null;
 let panelRetractTimer = null;
 let flagUndo = null;
-let simEpoch = 0;
 let routeFilterQ = '';
 let runCompleteDismissed = false;
 let compassHeading = null;
@@ -2290,11 +2276,11 @@ function lookAheadBearing(){
   return bearingDeg(a, b);
 }
 function liveGpsHeading(){
-  return !!(gpsWanted && gpsState === 'ok' && lastSpeed > 1.2 && lastHeading != null && Number.isFinite(lastHeading) && !sim);
+  return !!(gpsWanted && gpsState === 'ok' && lastSpeed > 1.2 && lastHeading != null && Number.isFinite(lastHeading));
 }
 function vehicleBearing(){
   const poly = pathBearingNow();
-  if (sim || !liveGpsHeading()){
+  if (!liveGpsHeading()){
     if (poly != null && Number.isFinite(poly)) return poly;
     const nxt = stops[Math.min(idx, Math.max(0, stops.length - 1))];
     if (pos && nxt && hasPt(nxt)) return bearingDeg(pos, nxt);
@@ -2304,7 +2290,7 @@ function vehicleBearing(){
 }
 function currentHeading(){
   const veh = vehicleBearing();
-  if (sim || gpsState !== 'ok' || lastSpeed <= 1.2){
+  if (gpsState !== 'ok' || lastSpeed <= 1.2){
     if (veh != null) return veh;
   }
   if (lastSpeed <= 1.2 && compassHeading != null && veh == null) return compassHeading;
@@ -2339,7 +2325,7 @@ function cardinalWord(deg){
 function updateCompass(){
   const box = $('compass');
   if (!box) return;
-  const show = !!(driveMode || sim || gpsWanted);
+  const show = !!(driveMode || gpsWanted);
   box.classList.toggle('show', show);
   const h = compassHeading != null ? compassHeading : dampHeading(currentHeading());
   if (h == null) return;
@@ -2357,7 +2343,7 @@ function overlayBlocksHeading(){
 }
 function activeRunId(){ return (typeof store !== 'undefined' && store && store.activeId) || ''; }
 function guidanceActive(){
-  return !!(activeRunId() && (driveMode || sim) && stops.length && idx < stops.length);
+  return !!(activeRunId() && driveMode && stops.length && idx < stops.length);
 }
 function scheduleDrawerRetract(delay){
   clearTimeout(panelRetractTimer);
@@ -2500,8 +2486,8 @@ function resetTrackState(){
 function linePts(from){
   const out = [];
   const ids = activeRunIndexes();
-  const nav = !!(driveMode || sim || gpsWanted);
-  // During drive/sim/GPS, draw only the inbound leg that belongs to this tier run.
+  const nav = !!(driveMode || gpsWanted);
+  // During drive/GPS, draw only the inbound leg that belongs to this tier run.
   if (nav && idx < stops.length){
     const prev = prevActiveIndex(idx);
     if (prev >= 0 && from >= idx && samePreviewLeg(stops[prev], stops[idx])){
@@ -2524,12 +2510,6 @@ function pathPtsForLeg(fromIdx){
   const a = stops[fromIdx], b = stops[toIdx];
   if (hasPt(a) && hasPt(b) && samePreviewLeg(a, b)) return [{ lat:a.lat, lng:a.lng }, { lat:b.lat, lng:b.lng }];
   return [];
-}
-function pathLenM(path){
-  if (!path || path.length < 2) return 0;
-  let n = 0;
-  for (let i = 1; i < path.length; i++) n += haversine(path[i - 1], path[i]);
-  return n;
 }
 // School campuses / DEST pins need a wide radius; street stops follow the route's City/Town/Rural profile.
 const isCampusStop = s => !!(s && (s.stopType === 'DEST' || isSchoolEnd(s) || isSchoolTitle(s.title)));
@@ -2833,7 +2813,7 @@ function renderCard(){
   if (s.time) summaryBits.push(s.time);
   const summary = `<div class="sumCard" id="distStat">
       <div class="sumLine"><span id="distV">--</span> <small id="distU"></small> · ${esc(summaryBits.join(' · '))}</div>
-      <div class="sumMeta" id="distSub">${s.time ? 'ETA ' + esc(s.time) : 'ETA after GPS or Simulate Drive'}</div>
+      <div class="sumMeta" id="distSub">${s.time ? 'ETA ' + esc(s.time) : 'ETA after GPS'}</div>
       <div id="cabCue">Depart the lot to hear the first turn</div>
       <div id="cabMic">VOICE READY · cues start on depart</div>
     </div>`;
@@ -2856,7 +2836,7 @@ function updateDist(d){
   const stat = $('distStat'), sub = $('distSub');
   if (d == null){
     v.textContent = '--'; $('distU').textContent = '';
-    sub.textContent = (idx < stops.length && !hasPt(stops[idx])) ? 'No map point' : 'ETA after GPS or Simulate Drive';
+    sub.textContent = (idx < stops.length && !hasPt(stops[idx])) ? 'No map point' : 'ETA after GPS';
     stat.classList.remove('near');
     syncCabTelemetry();
     return;
@@ -3345,20 +3325,19 @@ $('driveBtn').onclick = async () => {
   if (driveMode){
     document.body.classList.remove('controls-open');
     setDrive(false);
-    if (sim) stopSim();
     return;
   }
   if (!stops.length){ toast('Load a route first (gear icon)'); return; }
   forceLineOn();
   await ensureNavLegs();
   if (stops[idx] && isDepot(stops[idx]) && statusOf(idx) === 'pending') markAndAdvance('served');
-  if (!gpsUserOff && gpsWatch == null && !sim) startGps();
+  if (!gpsUserOff && gpsWatch == null) startGps();
   setDrive(true);
   announceDepartCue();
   checkDepartTimeAlert();
 };
 $('hudExit').onclick = () => { document.body.classList.remove('controls-open'); setDrive(false); };
-if ($('hudPark')) $('hudPark').onclick = () => { document.body.classList.remove('controls-open'); setDrive(false); if (sim) stopSim(); };
+if ($('hudPark')) $('hudPark').onclick = () => { document.body.classList.remove('controls-open'); setDrive(false); };
 if ($('hudVoicePill')) $('hudVoicePill').onclick = () => { if ($('voiceBtn')) $('voiceBtn').click(); syncDriveVoicePill(); };
 if ($('hudPtt')) $('hudPtt').onclick = () => startDriveListen();
 let driveListenOn = false;
@@ -3366,7 +3345,6 @@ let driveRec = null;
 function handleDriveSaid(said){
   const text = String(said || '').toLowerCase();
   if (/\bpark\b/.test(text)){
-    if (sim) stopSim();
     if (driveMode) setDrive(false);
     return;
   }
@@ -3671,7 +3649,7 @@ function go(i, opts){
   else { inside = 0; approachedIdx = -1; lastDist = null; arrivedIdx = -1; dwell = null; pass = null; busAck = false; }
   if (idx !== prev){ lastSpokenStopKey = ''; cancelNavVoice(); resetNavProgress(); }
   revealUntil = 0;                       // names always re-mask on a stop change
-  if ((!gpsWanted || gpsState !== 'ok') && !sim) snapPosToRoute();
+  if (!gpsWanted || gpsState !== 'ok') snapPosToRoute();
   if (pos && idx < stops.length && hasPt(stops[idx])) lastDist = haversine(pos, stops[idx]);
   if (idx !== prev) buildMapLayers();
   renderAll();
@@ -3681,12 +3659,11 @@ function go(i, opts){
   // Exceptions-only voice: turnaround cue once; never routine stop chatter.
   if (opts.announce) maybeSpeakTurnaroundForStop(idx);
   if (idx !== prev && isDepot(stops[prev])) checkDepartTimeAlert();
-  if (idx >= stops.length){ stopSim(); }
+  if (idx >= stops.length){ arrivedIdx = -1; setGpsUi(); releaseAwake(); }
 }
 let runCompleteTimer = null;
 function clearRunSession(){
-  stopSim();
-  simPath = null; simPathI = 0; simPathKey = '';
+  arrivedIdx = -1; setGpsUi(); releaseAwake();
   resetNavProgress();
   cancelNavVoice();
   clearInterval(revealTimer); revealTimer = null;
@@ -3774,14 +3751,12 @@ function snapPosToRoute(){
   drvMark.setLatLng([s.lat, s.lng]);
 }
 function onPosition(lat, lng, acc, src, spd, heading){
-  if (sim && src !== 'sim') return;      // sim overrides real GPS while running
   if (src === 'gps' && !gpsWanted) return;
   const now = Date.now(), v = fixSpeed(lat, lng, acc, spd, now);
   pos = { lat, lng, acc };
   if (src === 'gps') lastGpsFix = { lat, lng, acc, at: now };
   lastSpeed = v || 0;
   if (arguments.length >= 6 && arguments[5] != null && Number.isFinite(+arguments[5]) && +arguments[5] >= 0) lastHeading = +arguments[5];
-  else if (src === 'sim'){ const b = pathBearingNow(); if (b != null) lastHeading = b; }
   else if (lastSpeed > 1.2){ const b = pathBearingNow(); if (b != null && lastHeading == null) lastHeading = b; }
   if (!drvMark._map) drvMark.addTo(map);
   drvMark.setLatLng([lat, lng]);
@@ -3794,8 +3769,6 @@ function onPosition(lat, lng, acc, src, spd, heading){
   const s = stops[idx], d = haversine(pos, stops[idx]);
   updateDist(d);
   fit(false);
-  // Simulate Drive owns arrive/serve/advance — onPosition is map/HUD only while sim runs.
-  if (src === 'sim') return;
   const fm = fenceM(s), am = approachM(s);
   if (rearmIdx === idx){ if (d > fm + 10) rearmIdx = -1; else return; }
   if (arrivedIdx === idx){ dwellStep(d, fm, v, src, now); return; }
@@ -3881,8 +3854,7 @@ function setGpsUi(){
   if (!pill) return;
   pill.className = 'mt';
   let txt = 'GPS OFF';
-  if (sim){ txt = 'SIMULATING'; pill.classList.add('sim'); }
-  else if (gpsState === 'searching') txt = 'GPS SEARCHING\u2026';
+  if (gpsState === 'searching') txt = 'GPS SEARCHING\u2026';
   else if (gpsState === 'ok'){ txt = 'GPS \u00B1' + Math.round(gpsAcc) + ' m'; pill.classList.add('ok'); }
   else if (gpsState === 'denied'){ txt = 'GPS DENIED'; pill.classList.add('bad'); }
   else if (gpsWanted && (gpsState === 'error' || gpsState === 'offline')){ txt = 'GPS OFFLINE'; pill.classList.add('bad'); }
@@ -3942,118 +3914,6 @@ function stopGps(){
 }
 if ($('gpsPill')) $('gpsPill').onclick = () => (gpsWanted || gpsWatch != null) ? stopGps() : startGps();
 
-/* ---- simulated drive (follows saved road legs when present) ---- */
-let simPath = null, simPathI = 0, simPathKey = '';
-function nearestPathIndex(path, p){
-  let best = 0, bd = Infinity;
-  for (let i = 0; i < path.length; i++){
-    const d = haversine(p, path[i]);
-    if (d < bd){ bd = d; best = i; }
-  }
-  return best;
-}
-function pathForSimTarget(targetIdx){
-  // Prefer the saved road leg that ends at targetIdx (from the previous stop).
-  const prev = prevActiveIndex(targetIdx);
-  if (prev >= 0){
-    const g = pathPtsForLeg(prev);
-    if (g.length >= 2) return g;
-  }
-  const t = stops[targetIdx];
-  return [{ lat:sim.lat, lng:sim.lng }, { lat:t.lat, lng:t.lng }];
-}
-function ensureSimPath(targetIdx){
-  const key = targetIdx + ':' + (stops[targetIdx] && stops[targetIdx].lat) + ',' + (stops[targetIdx] && stops[targetIdx].lng);
-  if (simPath && simPathKey === key) return;
-  simPath = pathForSimTarget(targetIdx).slice();
-  const t = stops[targetIdx];
-  if (simPath.length && hasPt(t)){
-    const end = simPath[simPath.length - 1];
-    if (haversine(end, t) > 1) simPath.push({ lat:t.lat, lng:t.lng });
-  }
-  if (sim && simPath.length && haversine(sim, simPath[0]) > 1 && nearestPathIndex(simPath, sim) === 0){
-    simPath.unshift({ lat:sim.lat, lng:sim.lng });
-  }
-  simPathKey = key;
-  simPathI = nearestPathIndex(simPath, sim);
-}
-function simLegLeftM(){
-  if (!sim || !simPath || simPathI >= simPath.length - 1) return 0;
-  let n = haversine(sim, simPath[simPathI + 1]);
-  for (let i = simPathI + 1; i < simPath.length - 1; i++) n += haversine(simPath[i], simPath[i + 1]);
-  return n;
-}
-function simRemainingM(){
-  const ids = activeRunIndexes().filter(i => i >= idx);
-  let meters = 0;
-  let from = sim;
-  ids.forEach((i, n) => {
-    if (!hasPt(stops[i])) return;
-    if (n === 0 && simPath && simPathKey && simPathKey.indexOf(i + ':') === 0){
-      meters += simLegLeftM();
-      from = stops[i];
-      return;
-    }
-    const prev = prevActiveIndex(i);
-    let leg = 0;
-    if (prev >= 0){
-      const g = pathPtsForLeg(prev);
-      if (g.length >= 2) leg = pathLenM(g);
-    }
-    if (!leg && from) leg = haversine(from, stops[i]);
-    meters += leg;
-    from = stops[i];
-  });
-  return meters;
-}
-function paceSim(){
-  const ids = activeRunIndexes().filter(i => i >= idx);
-  const stopCount = Math.max(1, ids.length);
-  const elapsed = simClock0 ? Date.now() - simClock0 : 0;
-  const budget = Math.max(1500, SIM_ROUTE_MS - elapsed);
-  simDwellMs = Math.max(60, Math.min(120, (budget * 0.15) / stopCount));
-  simNoGeoMs = simDwellMs;
-  const travelMs = Math.max(800, budget - simDwellMs * stopCount);
-  simSpeed = Math.max(SIM_SPEED, simRemainingM() / (travelMs / 1000));
-}
-function advanceAlongPath(stepM){
-  if (!simPath || !simPath.length) return;
-  let left = stepM;
-  while (left > 0 && simPathI < simPath.length - 1){
-    const b = simPath[simPathI + 1];
-    const d = haversine(sim, b);
-    if (d <= left || d < 0.5){ sim.lat = b.lat; sim.lng = b.lng; simPathI++; left -= d; }
-    else {
-      const f = left / d;
-      sim.lat += (b.lat - sim.lat) * f;
-      sim.lng += (b.lng - sim.lng) * f;
-      left = 0;
-    }
-  }
-}
-function hopSimToStop(i){
-  if (!sim || i < 0 || i >= stops.length || !hasPt(stops[i])) return;
-  sim.lat = stops[i].lat; sim.lng = stops[i].lng;
-  simPath = null; simPathI = 0; simPathKey = '';
-}
-function simEnterDwell(){
-  simPhase = 'dwell';
-  simDwell = 0;
-  arrivedIdx = idx;           // HUD "AT STOP" only — onPosition does not advance during sim
-  dwellShownAt = Date.now();
-  maybeSpeakTurnaroundForStop(idx);
-  checkSchoolTimeAlert(idx);
-  maybeShowStagingOnArrival(idx);
-  renderHud();
-}
-function simAdvanceServed(){
-  arrivedIdx = -1; dwell = null; pass = null;
-  markAndAdvance('served', { auto:true });   // never from speech callbacks
-  simPhase = 'drive';
-  simDwell = 0;
-  simPath = null; simPathI = 0; simPathKey = '';
-  announceNextStop();
-}
 async function ensureNavLegs(){
   if (!stops.length) return;
   const jobs = [];
@@ -4068,7 +3928,7 @@ async function ensureNavLegs(){
     if (!hasLeg || !hasSteps) jobs.push([i, j]);
   }
   if (!jobs.length){ cacheActiveNav(); return; }
-  if ((driveMode || sim) && navigator.onLine) toast('Loading turn-by-turn roads…');
+  if (driveMode && navigator.onLine) toast('Loading turn-by-turn roads…');
   let cursor = 0;
   async function worker(){
     for (;;){
@@ -4092,136 +3952,15 @@ async function ensureNavLegs(){
   cacheActiveNav();
   refreshMap();
 }
-const LOT_ANCHOR = { lat: 42.404107, lng: -71.923181, title: '175 E County Rd' };
-function lotOriginStop(){
-  for (let i = 0; i < stops.length; i++){
-    if (!isDepot(stops[i]) || stopPeriod(stops[i]) !== selectedPeriod) continue;
-    if (hasPt(stops[i])) return stops[i];
-  }
-  return LOT_ANCHOR;
-}
-function freshRunStart(){
-  const start = nextActiveIndex(0);
-  return idx === start || (stops[idx] && isDepot(stops[idx]));
-}
-async function startSim(){
-  if (!stops.length){ toast('Select a route first'); return; }
-  if (!activeRunStopCount() || idx >= stops.length){ toast('No stops on this tier'); return; }
-  const epoch = ++simEpoch;
-  const routeKey = activeRunId();
-  forceLineOn();
-  resetNavProgress();
-  await ensureNavLegs();
-  if (epoch !== simEpoch || routeKey !== activeRunId()) return;
-  const lot = lotOriginStop();
-  if (lot && freshRunStart()){
-    sim = { lat: lot.lat, lng: lot.lng };
-    pos = { lat: lot.lat, lng: lot.lng, acc: 5 };
-    if (stops[idx] && isDepot(stops[idx]) && statusOf(idx) === 'pending') markAndAdvance('served');
-  }
-  const t = stops[idx];
-  if (!sim){
-    let from = null;
-    const prev = prevActiveIndex(idx);
-    if (prev >= 0 && hasPt(stops[prev])) from = stops[prev];
-    else if (lot) from = lot;
-    sim = from ? { lat:from.lat, lng:from.lng } : (hasPt(t) ? { lat:t.lat, lng:t.lng } : { lat:LOT_ANCHOR.lat, lng:LOT_ANCHOR.lng });
-  }
-  simWait = 0; simDwell = 0; prevFix = null;
-  simPath = null; simPathI = 0; simPathKey = '';
-  simPhase = 'drive';
-  inside = 0; arrivedIdx = -1; dwell = null; pass = null;
-  if (hasPt(t) && sim.lat){ pos = { lat:sim.lat, lng:sim.lng, acc:5 }; lastDist = haversine(pos, t); }
-  simClock0 = Date.now();
-  simLastTick = simClock0;
-  paceSim();
-  if (!stops.some(hasPt)) toast('Simulating without map coordinates: stepping through every stop.');
-  else if (!routeHasRoadLegs(stops)) toast('No road line cached yet — sim will use straight segments. Snap pins to road while online for road-following.');
-  if ($('simBtn').querySelector('.setLab')) $('simBtn').querySelector('.setLab').textContent = 'Stop Simulation';
-  else $('simBtn').innerHTML = '&#9632; STOP SIMULATION';
-  $('simBtn').classList.add('warn');
-  $('simBtn').classList.add('on');
-  setGpsUi(); keepAwake();
-  if (!voiceOn && hasVoice){ voiceOn = true; setVoiceUi(); }
-  setDrive(true);
-  announceDepartCue();
-  if (hasPt(t) || sim) onPosition(sim.lat, sim.lng, 5, 'sim', simSpeed);
-  simTimer = setInterval(simTick, 100);
-  checkDepartTimeAlert();
-}
-function simTick(){
-  if (idx >= stops.length) return;
-  const now = Date.now();
-  const dt = Math.max(16, Math.min(1000, now - (simLastTick || now - 100)));
-  simLastTick = now;
-  paceSim();
-  if (!hasPt(stops[idx])){                                             // no coordinates: treat as served after a short pause
-    simWait += dt;
-    if (simWait >= simNoGeoMs){ simWait = 0; simAdvanceServed(); }
-    return;
-  }
-  simWait = 0;
-  if (sim.lat === 0 && sim.lng === 0){ sim.lat = LOT_ANCHOR.lat; sim.lng = LOT_ANCHOR.lng; }
-
-  // Monotonic sim: drive → fixed dwell → idx+1. Speech never blocks or advances the tick.
-  if (simPhase === 'dwell'){
-    simDwell += dt;
-    onPosition(sim.lat, sim.lng, 5, 'sim', 0);
-    if (simDwell < simDwellMs) return;
-    if (speechBusy() && simDwell < simDwellMs + 40) return;
-    simAdvanceServed();
-    onPosition(sim.lat, sim.lng, 5, 'sim', 0);
-    return;
-  }
-
-  // Drive toward current idx along the saved road leg (or straight fallback).
-  ensureSimPath(idx);
-  const left = simLegLeftM();
-  const atStop = haversine(sim, stops[idx]) <= 2.5 || left <= 2.5;
-  if (atStop){
-    hopSimToStop(idx);
-    simEnterDwell();
-    onPosition(sim.lat, sim.lng, 5, 'sim', 0);
-    return;
-  }
-  // Interpolate along this leg only, so a faster sim still arrives at each stop in order.
-  const paced = simSpeed * (dt / 1000);
-  const behind = simClock0 && (now - simClock0) > SIM_ROUTE_MS * 0.7;
-  const share = behind ? left : Math.max(6, left / 2);
-  const step = Math.min(paced, share, left);
-  advanceAlongPath(step);
-  if (simLegLeftM() <= 2.5 || haversine(sim, stops[idx]) <= 2.5){
-    hopSimToStop(idx);
-    simEnterDwell();
-    onPosition(sim.lat, sim.lng, 5, 'sim', 0);
-    return;
-  }
-  onPosition(sim.lat, sim.lng, 5, 'sim', simSpeed);
-}
-function stopSim(){
-  simEpoch++;
-  if (simTimer) clearInterval(simTimer);
-  simTimer = null; sim = null;
-  simPath = null; simPathI = 0; simPathKey = '';
-  simPhase = 'drive'; simDwell = 0;
-  arrivedIdx = -1;
-  if ($('simBtn').querySelector('.setLab')) $('simBtn').querySelector('.setLab').textContent = 'Simulate Drive';
-  else $('simBtn').innerHTML = '&#9654; SIMULATE DRIVE';
-  $('simBtn').classList.remove('warn');
-  $('simBtn').classList.remove('on');
-  setGpsUi(); releaseAwake();
-}
-$('simBtn').onclick = () => sim ? stopSim() : startSim();
-
 /* ---- keep screen awake while driving ---- */
 async function keepAwake(){
   try { if ('wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
 }
 function releaseAwake(){
-  if (gpsWatch == null && !sim && wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; }
+  if (gpsWatch == null && wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && (gpsWatch != null || sim)){ wakeLock = null; keepAwake(); }
+  if (document.visibilityState === 'visible' && gpsWatch != null){ wakeLock = null; keepAwake(); }
 });
 
 /* =========================================================
@@ -4469,7 +4208,7 @@ function showTimeAlert(msg, speakMsg, force){
   if (a){ a.classList.add('show'); if (at) at.textContent = msg; }
   if (h){ h.classList.add('show'); if (ht) ht.textContent = msg; }
   if (voiceOn){
-    if (driveMode || sim || gpsWanted) speakNav('alert|' + msg, speakMsg || msg);
+    if (driveMode || gpsWanted) speakNav('alert|' + msg, speakMsg || msg);
     else speakNow(speakMsg || msg);
   }
 }
@@ -4491,7 +4230,7 @@ function schedStartMinutesForRun(run){
     ?? parseClockToMinutes(stops[0] && stops[0].time);
 }
 function checkDepartTimeAlert(){
-  if (!timeAlertsOn || !stops.length || sim) return;
+  if (!timeAlertsOn || !stops.length) return;
   const run = currentRunNo();
   if (timeAlertStartDone[run] || timeAlertMutedRun[run]) return;
   const sched = schedStartMinutesForRun(run);
@@ -4506,7 +4245,7 @@ function checkDepartTimeAlert(){
     : `Starting ${mins} minute${mins === 1 ? '' : 's'} late`);
 }
 function checkSchoolTimeAlert(i){
-  if (!timeAlertsOn || sim) return;
+  if (!timeAlertsOn) return;
   const s = stops[i];
   if (!s || !(isCampusStop(s) || isSchoolEnd(s))) return;
   const run = s.runNo || currentRunNo();
@@ -4740,8 +4479,8 @@ function persistActiveCalibration(){
 }
 function moveStopHere(){
   if (idx >= stops.length){ toast('No current stop'); return; }
-  if (!pos){ toast('Need GPS or Simulate Drive position'); return; }
-  if ((gpsWanted || sim) && lastSpeed > MOVE_MS){ toast('Stop the bus first, then move the pin'); return; }
+  if (!pos){ toast('Need a GPS position'); return; }
+  if (gpsWanted && lastSpeed > MOVE_MS){ toast('Stop the bus first, then move the pin'); return; }
   const s = stops[idx];
   if (!s) return;
   s.lat = +(+pos.lat).toFixed(6); s.lng = +(+pos.lng).toFixed(6);
@@ -4794,7 +4533,7 @@ function flagStopNow(){
 }
 function openFlagModal(){
   if (!stops.length || idx >= stops.length){ toast('No current stop'); return; }
-  if (driveMode || isDriving || sim){ flagStopNow(); return; }
+  if (driveMode || isDriving){ flagStopNow(); return; }
   const s = stops[idx];
   flagDraft = { chips: (s.flag && s.flag.chips) ? s.flag.chips.slice() : [], gps: (s.flag && s.flag.lat != null) ? { lat:s.flag.lat, lng:s.flag.lng } : null };
   if ($('flagStopName')) $('flagStopName').textContent = s.title || 'Current stop';
@@ -4829,7 +4568,7 @@ if ($('flagChips')) $('flagChips').addEventListener('click', ev => {
   b.classList.toggle('on', flagDraft.chips.includes(chip));
 });
 if ($('flagGpsBtn')) $('flagGpsBtn').onclick = () => {
-  if (!pos){ toast('Need GPS or Simulate Drive position'); return; }
+  if (!pos){ toast('Need a GPS position'); return; }
   flagDraft.gps = { lat: pos.lat, lng: pos.lng };
   toast('Current position attached to this flag');
 };
@@ -4838,7 +4577,7 @@ if ($('flagCancelBtn')) $('flagCancelBtn').onclick = closeFlagModal;
 if ($('flagStopBtn')) $('flagStopBtn').onclick = flagStopNow;
 if ($('flagStopToolsBtn')) $('flagStopToolsBtn').onclick = () => {
   setGearOpen(false);
-  if (driveMode || isDriving || sim) flagStopNow();
+  if (driveMode || isDriving) flagStopNow();
   else openFlagModal();
 };
 if ($('flagOv')) $('flagOv').addEventListener('click', ev => { if (ev.target === $('flagOv')) closeFlagModal(); });
@@ -5589,7 +5328,7 @@ $('routeBar').addEventListener('change', ev => {
   const sel = ev.target.closest('select');
   if (!sel) return;
   cancelNavVoice();
-  stopSim();
+  arrivedIdx = -1; setGpsUi(); releaseAwake();
   if (sel.dataset.pick === 'period'){
     const period = sel.value;
     if (!store.activeId){ renderRouteBar(); return; }
@@ -5643,7 +5382,8 @@ async function deleteRoute(id){
 }
 
 function applyRoute(r){
-  stopSim(); arrivedIdx = -1; dwell = null; rearmIdx = -1; pass = null; lastSpokenStopKey = '';
+  arrivedIdx = -1; dwell = null; rearmIdx = -1; pass = null; lastSpokenStopKey = '';
+  setGpsUi(); releaseAwake();
   resetTimeAlertFlags();
   revealUntil = 0; clearInterval(revealTimer); revealTimer = null;
   const clean = r && Array.isArray(r.stops) && r.stops.length ? (sanitizeRoute(r) || r) : { name:'', meta:{}, routes:[], stops:[] };
@@ -6113,7 +5853,7 @@ $('snapBtn').onclick = async () => {
     } catch(pinErr){
       pinNote = 'Street-centerline snap skipped (' + (pinErr && pinErr.message || pinErr) + ') — routing by road from current pins.';
     }
-    // 2) OSRM road legs between consecutive stops (saved on each stop for offline map + Simulate Drive).
+    // 2) OSRM road legs between consecutive stops (saved on each stop for offline map guidance).
     vStatus('Tracing road paths (OSRM)\u2026 0%', '');
     const legRes = await osrmLegsForStops(L, (d, t) => vStatus(`Tracing road paths (OSRM)\u2026 ${Math.round(100 * d / Math.max(1, t))}%`, ''));
     renderTable();
